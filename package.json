@@ -30,12 +30,12 @@
   ],
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/gerardofloresdev/SecuredStorage.git"
+    "url": "git+https://github.com/dgerardoflores/SecuredStorage.git"
   },
   "bugs": {
-    "url": "https://github.com/gerardofloresdev/SecuredStorage/issues"
+    "url": "https://github.com/dgerardoflores/SecuredStorage/issues"
   },
-  "homepage": "https://github.com/gerardofloresdev/SecuredStorage#readme",
+  "homepage": "https://github.com/dgerardoflores/SecuredStorage#readme",
   "types": "./index.d.ts",
   "exports": {
     ".": {
