@@ -1,0 +1,36 @@
+name: CI
+on:
+  push:
+    branches: [main, dev]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [22, 24]
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts
+      - run: npm run build:legacy && git diff --exit-code -- src/legacy/crypto.bundle.js
+      - run: npm run build:dist && git diff --exit-code -- dist && test -z "$(git status --porcelain -- dist)"
+      - run: npm run check:size
+      - run: npm test
+      - run: npm run test:types
+      - run: npm pack --dry-run --ignore-scripts
+  browsers:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
+      - run: npm run build:dist
+      - run: npx playwright install --with-deps chromium firefox webkit
+      - run: npm run test:browser

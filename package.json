@@ -1,19 +1,33 @@
 {
   "name": "secured-storage",
-  "version": "1.0.6",
-  "description": "This is a secure way of storing key value in the browser based on localstorage and with military-grade encryption.",
-  "main": "index.js",
+  "version": "2.0.0",
+  "description": "Almacenamiento cifrado para navegadores mediante Web Crypto.",
+  "main": "./dist/index.js",
   "type": "module",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node --test test/*.test.js",
+    "test:types": "tsc -p tsconfig.types.json && tsc -p tsconfig.types.json --module ESNext --moduleResolution Bundler",
+    "test:browser": "playwright test",
+    "check": "npm test && npm run test:types && npm run check:size && npm pack --dry-run --ignore-scripts",
+    "benchmark": "node scripts/benchmark.js",
+    "build:legacy": "node scripts/build-legacy.js",
+    "build:dist": "node scripts/build-dist.js",
+    "build": "npm run build:legacy && npm run build:dist",
+    "size": "node scripts/size.js",
+    "check:size": "node scripts/size.js --check",
+    "playground": "node scripts/playground.js",
+    "benchmark:vault": "node scripts/benchmark-vault.js"
   },
   "author": "Gerardo Flores",
   "license": "ISC",
-  "keywords": ["secured_storage", "javascript", "hacking", "security", "Browser's Local Storage", "Browser's Session Storage", "Securing browser's storage", "Encrypting local storage", "asyncstorage", "secure", "storage", "secure storage web"],
-  "dependencies": {
-    "blueimp-md5": "^2.19.0",
-    "crypto": "^1.0.1"
-  },
+  "keywords": [
+    "web-crypto",
+    "aes-gcm",
+    "localstorage",
+    "sessionstorage",
+    "encryption",
+    "browser"
+  ],
   "repository": {
     "type": "git",
     "url": "git+https://github.com/gerardofloresdev/SecuredStorage.git"
@@ -21,5 +35,111 @@
   "bugs": {
     "url": "https://github.com/gerardofloresdev/SecuredStorage/issues"
   },
-  "homepage": "https://github.com/gerardofloresdev/SecuredStorage#readme"
+  "homepage": "https://github.com/gerardofloresdev/SecuredStorage#readme",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./modern": {
+      "types": "./modern.d.ts",
+      "import": "./dist/modern.js",
+      "default": "./dist/modern.js"
+    },
+    "./legacy": {
+      "types": "./legacy.d.ts",
+      "import": "./dist/legacy.js",
+      "default": "./dist/legacy.js"
+    },
+    "./vault": {
+      "types": "./vault.d.ts",
+      "import": "./dist/vault.js",
+      "default": "./dist/vault.js"
+    },
+    "./react": {
+      "types": "./react.d.ts",
+      "import": "./dist/react.js",
+      "default": "./dist/react.js"
+    },
+    "./vue": {
+      "types": "./vue.d.ts",
+      "import": "./dist/vue.js",
+      "default": "./dist/vue.js"
+    },
+    "./angular": {
+      "types": "./angular.d.ts",
+      "import": "./dist/angular.js",
+      "default": "./dist/angular.js"
+    },
+    "./diagnostics": {
+      "types": "./diagnostics.d.ts",
+      "import": "./dist/diagnostics.js",
+      "default": "./dist/diagnostics.js"
+    },
+    "./worker": {
+      "types": "./worker.d.ts",
+      "import": "./dist/worker.js",
+      "default": "./dist/worker.js"
+    },
+    "./vault-worker": {
+      "types": "./vault-worker.d.ts",
+      "import": "./dist/vault-worker.js",
+      "default": "./dist/vault-worker.js"
+    }
+  },
+  "sideEffects": false,
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "files": [
+    "dist/",
+    "index.d.ts",
+    "modern.d.ts",
+    "legacy.d.ts",
+    "CHANGELOG.md",
+    "SECURITY.md",
+    "docs/migration.md",
+    "THIRD_PARTY_NOTICES.md",
+    "vault.d.ts",
+    "react.d.ts",
+    "vue.d.ts",
+    "angular.d.ts",
+    "docs/vault.md",
+    "diagnostics.d.ts",
+    "worker.d.ts",
+    "vault-worker.d.ts",
+    "docs/resilience.md",
+    "docs/crypto-review.md",
+    "docs/vault-security.md"
+  ],
+  "devDependencies": {
+    "@angular/core": "^20.3.36",
+    "@noble/ciphers": "^2.5.0",
+    "@playwright/test": "^1.66.0",
+    "blueimp-md5": "^2.19.0",
+    "esbuild": "^0.28.2",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "rxjs": "^7.8.2",
+    "typescript": "^7.0.2",
+    "vue": "^3.5.47"
+  },
+  "peerDependencies": {
+    "@angular/core": ">=17",
+    "react": ">=18",
+    "vue": ">=3.3 <4"
+  },
+  "peerDependenciesMeta": {
+    "@angular/core": {
+      "optional": true
+    },
+    "react": {
+      "optional": true
+    },
+    "vue": {
+      "optional": true
+    }
+  }
 }

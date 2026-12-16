@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>secured-storage playground</title>
+  <link rel="stylesheet" href="/playground.css">
+  <script type="module" src="/playground.js"></script>
+</head>
+<body>
+  <main>
+    <h1>Playground de bóveda</h1>
+    <p>Prueba local con IndexedDB. Usa datos ficticios y una contraseña de prueba.</p>
+    <label>Contraseña <input id="pass" type="password" autocomplete="off"></label>
+    <div>
+      <button id="init">Inicializar</button>
+      <button id="unlock">Desbloquear</button>
+      <button id="lock">Bloquear</button>
+      <button id="rotate">Cambiar contraseña</button>
+    </div>
+    <label>Nueva contraseña <input id="next" type="password" autocomplete="off"></label>
+    <hr>
+    <label>Clave <input id="key" value="preferencias"></label>
+    <label>Valor JSON <textarea id="value">{"tema":"oscuro"}</textarea></label>
+    <label>TTL en segundos (opcional) <input id="ttl" type="number" min="1"></label>
+    <div>
+      <button id="set">Guardar</button>
+      <button id="get">Leer</button>
+      <button id="delete">Eliminar</button>
+      <button id="keys">Listar claves</button>
+      <button id="prune">Limpiar expirados</button>
+    </div>
+    <pre id="output" aria-live="polite"></pre>
+  </main>
+</body>
+</html>

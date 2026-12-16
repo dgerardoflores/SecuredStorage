@@ -1,135 +1,87 @@
-import Storage from './../helpers/Storage.js';
-import Crypto from './../helpers/Crypto.js';
-import TypesStorages from './../interfaces/TypesStorages.js';
-import md5 from 'blueimp-md5';
+import {
+  legacyHash, encryptLegacy, decryptLegacy, decodeLegacy
+} from '../legacy/crypto.bundle.js';
 
-class SecuredStorage {
-    static initalize(data) {
-        if (data === undefined || data === null) {
-            data = new Object();
-        }
-
-        if (data.key === undefined) {
-            data.key = Crypto.randomPassword(16);
-        } else {
-            if (data.key.length < 16) {
-                const missingDigits = 16 - data.key.length;
-
-                for (let i = 0; i < missingDigits; i++) {
-                    data.key = data.key + "0";
-                }
-            } else if (data.key.length > 16) {
-                data.key = data.key.substring(0, 16);
-            }
-        }
-
-        if (data.enableExtraSecure === undefined) {
-            data.enableExtraSecure = false;
-        }
-
-        if (data.enableExtraSecure) {
-            window.setInterval(() => {
-               // debugger;
-            }, 1000);
-        }
-
-        const keyPassowordEncryptedVerification = Storage.get("sapphire", "pwd", TypesStorages.LOCAL_STORAGE);
-
-        if (keyPassowordEncryptedVerification !== null) {
-            console.info("Secured Storage: Secure storage is active");
-
-            return;
-        } else {
-            console.info("Secured Storage: Secured Storage was initialized");
-        }
-
-        if (data.prefix === undefined) {
-            data.prefix = null;
-        }
-
-        const keyPrefixEncrypted = Crypto.encrypt(window.navigator.userAgent, data.key);
-        const keyPasswordEncrypted = Crypto.encrypt(window.location.origin, data.key);
-
-        let tmpPwd = md5(data.key);
-        tmpPwd = tmpPwd.substring(0, 16);
-
-        Storage.set(null, keyPrefixEncrypted, data.prefix, TypesStorages.LOCAL_STORAGE);
-        Storage.set(null, keyPasswordEncrypted, tmpPwd, TypesStorages.LOCAL_STORAGE);
-        Storage.set("sapphire", "pwd", keyPasswordEncrypted, TypesStorages.LOCAL_STORAGE);
+const warned = new Set();
+const MAX_INDEX_KEYS = 10000;
+function deprecated(method) {
+  if (!warned.has(method)) {
+    warned.add(method);
+    console.warn('SecuredStorage.' + method + ' está deprecado y usa cifrado heredado sin autenticación. Migra a createSecureVault.');
+  }
+}
+function storage() {
+  return globalThis.localStorage;
+}
+function requireKey(key) {
+  if (key === undefined || key === null) throw new Error('It is mandatory to send a key');
+  return String(key);
+}
+function password() {
+  const pointer = storage().getItem('sapphire-pwd');
+  const key = pointer && storage().getItem(pointer);
+  if (!key) throw new Error('Inicializa SecuredStorage antes de usar la API heredada.');
+  return key;
+}
+function initializeLegacy() {
+  if (!storage().getItem('sapphire-pwd')) {
+    throw new Error('La API heredada es de solo lectura. Usa createSecureVault para datos nuevos.');
+  }
+}
+function legacyStorageKey(key, secret) {
+  // 1.x used a fresh random IV for this lookup. In normal 1.x stores
+  // it never matched the initialization entry and records were unprefixed.
+  const lookup = encryptLegacy(window.navigator.userAgent, secret);
+  const prefix = storage().getItem(lookup);
+  const hash = legacyHash(key, secret);
+  return prefix === null ? hash : prefix + '-' + hash;
+}
+function decodeValue(raw, key) {
+  return JSON.parse(decryptLegacy(decodeLegacy(raw), key));
+}
+export default class SecuredStorage {
+  /** @deprecated Use createSecureStorage. The original spelling is preserved. */
+  static initalize(data) {
+    deprecated('initalize');
+    return initializeLegacy(data);
+  }
+  /** @deprecated Alias of initalize. Use createSecureStorage. */
+  static initialize(data) {
+    deprecated('initialize');
+    return initializeLegacy(data);
+  }
+  /** @deprecated Legacy writes are disabled. */
+  static set() {
+    deprecated('set');
+    throw new Error('La escritura heredada está deshabilitada. Migra a createSecureVault.');
+  }
+  /** @deprecated Use the asynchronous store.get method. */
+  static get(key) {
+    deprecated('get');
+    key = requireKey(key);
+    const secret = password();
+    const raw = storage().getItem(legacyStorageKey(key, secret));
+    return raw === null ? null : decodeValue(raw, secret);
+  }
+  /** @deprecated Delete only an explicitly supplied original key. */
+  static delete(key) {
+    deprecated('delete');
+    const secret = password();
+    const name = legacyStorageKey(requireKey(key), secret);
+    if (!/^[a-f0-9]{32}$/.test(name)) throw new Error('Nombre heredado no reconocido.');
+    storage().removeItem(name);
+    return true;
+  }
+  /** @deprecated Supply original keys explicitly. The legacy index is untrusted. */
+  static clear(keys) {
+    deprecated('clear');
+    if (!Array.isArray(keys) || keys.length > MAX_INDEX_KEYS) {
+      throw new Error('Indica las claves originales para borrar datos heredados.');
     }
-
-    static set(key, value) {
-        if (key === undefined || key === null) {
-            throw new Error("It is mandatory to send a key");
-        }
-
-        if (value === undefined || value === null) {
-            throw new Error("It is mandatory to send a value");
-        }
-
-        const keyPassowordEncrypted = Storage.get("sapphire", "pwd", TypesStorages.LOCAL_STORAGE);
-        const password = Storage.get(null, keyPassowordEncrypted, TypesStorages.LOCAL_STORAGE);
-
-        const keyPrefixEncrypted = Crypto.encrypt(window.navigator.userAgent, password);
-
-        const prefix = Storage.get(null, keyPrefixEncrypted, TypesStorages.LOCAL_STORAGE);
-
-        const newKey = md5(key, password);
-        const newValue = Crypto.encodeBase64(Crypto.encrypt(JSON.stringify(value), password));
-
-        Storage.set(prefix, newKey, newValue, TypesStorages.LOCAL_STORAGE);
-    }
-
-    static get(key) {
-        if (key === undefined || key === null) {
-            throw new Error("It is mandatory to send a key");
-        }
-
-        const keyPassowordEncrypted = Storage.get("sapphire", "pwd", TypesStorages.LOCAL_STORAGE);
-        const password = Storage.get(null, keyPassowordEncrypted, TypesStorages.LOCAL_STORAGE);
-
-        const keyPrefixEncrypted = Crypto.encrypt(window.navigator.userAgent, password);
-
-        const prefix = Storage.get(null, keyPrefixEncrypted, TypesStorages.LOCAL_STORAGE);
-
-        const newKey = md5(key, password);
-        const newEncryptedValue = Storage.get(prefix, newKey, TypesStorages.LOCAL_STORAGE);
-        const newJSONValueBase64 = Crypto.decodeBase64(newEncryptedValue);
-
-        if (newJSONValueBase64 == null) {
-            return null;
-        }
-
-        const newJSONValue = Crypto.decrypt(newJSONValueBase64, password);
-        const value = JSON.parse(newJSONValue);
-
-        return value;
-    }
-
-    static delete(key) {
-        if (key === undefined || key === null) {
-            throw new Error("It is mandatory to send a key");
-        }
-
-        const keyPassowordEncrypted = Storage.get("sapphire", "pwd", TypesStorages.LOCAL_STORAGE);
-        const password = Storage.get(null, keyPassowordEncrypted, TypesStorages.LOCAL_STORAGE);
-
-        const keyPrefixEncrypted = Crypto.encrypt(window.navigator.userAgent, password);
-
-        const prefix = Storage.get(null, keyPrefixEncrypted, TypesStorages.LOCAL_STORAGE);
-
-        const newKey = md5(key, password);
-
-        const newEncryptedValue = Storage.delete(prefix, newKey, TypesStorages.LOCAL_STORAGE);
-
-        return true;
-    }
-
-    static clear() {
-        Storage.clear(TypesStorages.LOCAL_STORAGE);
-
-        return true;
-    }
-};
-
-export default SecuredStorage;
+    const secret = password();
+    const names = keys.map(key => legacyStorageKey(requireKey(key), secret));
+    if (!names.every(name => /^[a-f0-9]{32}$/.test(name))) throw new Error('Nombre heredado no reconocido.');
+    for (const name of new Set(names)) storage().removeItem(name);
+    return true;
+  }
+}
