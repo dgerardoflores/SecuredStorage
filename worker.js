@@ -73,7 +73,7 @@ export async function createWorkerVault(worker, namespace) {
   };
   for (const method of [
     'initialize', 'unlock', 'lock', 'rotatePassphrase', 'get', 'has', 'set', 'delete',
-    'clear', 'pruneExpired', 'keys', 'setMany', 'getMany', 'exportEncrypted', 'importEncrypted',
+    'clear', 'pruneExpired', 'keys', 'list', 'setMany', 'getMany', 'exportEncrypted', 'importEncrypted',
   'createCheckpoint', 'verifyCheckpoint'
   ]) api[method] = (...args) => call(method, args);
   return Object.freeze(api);

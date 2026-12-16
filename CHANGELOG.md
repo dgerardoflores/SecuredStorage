@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0
+
+- Añade actualizaciones atómicas y paginación de registros a la bóveda.
+- Permite validar escrituras con Standard Schema v1.
+- Publica con procedencia npm y comprueba la atestación y las firmas del registro.
+
 ## 2.1.0
 
 - Documenta la API en inglés y español en el README.

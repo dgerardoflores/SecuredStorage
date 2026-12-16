@@ -61,4 +61,27 @@ jobs:
         working-directory: release
         run: |
           sha256sum -c SHA256SUMS
-          npm publish ./*.tgz --access public --ignore-scripts
+          npm publish ./*.tgz --access public --ignore-scripts --provenance
+      - name: Verify registry provenance
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          for attempt in $(seq 1 30); do
+            if npm view "secured-storage@$version" dist.attestations --json --prefer-online 2>/dev/null | node -e '
+              let data = ""; process.stdin.on("data", chunk => data += chunk);
+              process.stdin.on("end", () => {
+                try { if (JSON.parse(data)?.provenance?.predicateType) process.exit(0); } catch {}
+                process.exit(1);
+              });'; then
+              echo "npm provenance is available for $version"
+              exit 0
+            fi
+            sleep 10
+          done
+          echo 'Package may be published, but npm provenance could not be confirmed.' >&2
+          exit 1
+      - name: Verify published signatures and attestations
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          mkdir -p "$RUNNER_TEMP/provenance-check"
+          npm install --prefix "$RUNNER_TEMP/provenance-check" --ignore-scripts --no-audit --no-fund "secured-storage@$version"
+          npm audit signatures --prefix "$RUNNER_TEMP/provenance-check"

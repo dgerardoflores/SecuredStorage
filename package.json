@@ -1,6 +1,6 @@
 {
   "name": "secured-storage",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "description": "Encrypted browser storage and vault using Web Crypto, AES-GCM, localStorage, sessionStorage and IndexedDB. React, Vue and Angular adapters with TypeScript types.",
   "main": "./dist/index.js",
   "type": "module",
@@ -130,7 +130,8 @@
     "docs/vault-security.md",
     "docs/frameworks.md",
     "llms.txt",
-    "docs/quickstart-en.md"
+    "docs/quickstart-en.md",
+    "docs/publishing.md"
   ],
   "devDependencies": {
     "@angular/core": "^20.3.36",

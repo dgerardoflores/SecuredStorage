@@ -25,6 +25,37 @@ Web Locks se requiere de forma predeterminada para coordinar escrituras y rotaci
 
 ## Datos y expiración
 
+### Actualización atómica
+
+~~~js
+const count = await vault.update('count', (value, exists) => (exists ? Number(value) : 0) + 1);
+~~~
+
+La función debe ser síncrona y devolver JSON válido. Recibe `null` y `false` si el registro no existe o expiró. La operación requiere Web Locks y coordina escritores que usan la biblioteca. Conserva el TTL existente salvo que se indique `ttlMs`. Si la función falla, no se escribe el valor.
+
+### Paginación
+
+~~~js
+let cursor = null;
+do {
+  const page = await vault.list({ limit: 50, cursor });
+  for (const [key, value] of page.entries) console.log(key, value);
+  cursor = page.nextCursor;
+} while (cursor !== null);
+~~~
+
+`limit` admite 1 a 200 y limita los registros examinados. Una página puede estar vacía por expiraciones y aun tener un cursor siguiente. El orden corresponde a las claves físicas. Las escrituras concurrentes pueden cambiar los resultados entre páginas. La rotación invalida los cursores. Cada página limita los valores a aproximadamente 5 MiB. Web Storage recorre las claves del origen en cada página.
+
+### Validación de esquemas
+
+~~~js
+// UserSchema implementa Standard Schema v1, por ejemplo con Zod.
+await vault.set('profile', data, { schema: UserSchema });
+await vault.setMany([['first', first], ['second', second]], { schema: UserSchema });
+~~~
+
+Se guarda la salida validada, incluidas las transformaciones, siempre que sea JSON válido. Se admiten validadores asíncronos. Un fallo devuelve `SCHEMA_VALIDATION_FAILED` y evita iniciar la escritura del lote. En el worker, valida en el cliente antes de enviar datos, ya que las funciones de esquema no se pueden clonar. `update` tampoco se expone en el worker.
+
 ~~~js
 await vault.set('cache', { ok: true }, { ttlMs: 60_000 });
 await vault.setMany([['nombre', 'Ana'], ['tema', 'oscuro']]);

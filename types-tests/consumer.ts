@@ -40,6 +40,11 @@ declare const vault: SecureVault;
 void createSecureVault({ namespace: 'app', driver: 'indexedDB' });
 void vault.set('key', null, { ttlMs: 1000 });
 void vault.setMany([['a', 1], ['b', null]]);
+void vault.update('counter', (value, exists) => exists ? Number(value) + 1 : 1);
+void vault.list({ limit: 20, cursor: null });
+void vault.set('name', 'Ana', { schema: { '~standard': {
+  version: 1, vendor: 'example', validate: value => ({ value })
+} } });
 void vault.migrateFrom(LegacyStorage, ['a']);
 void useReactVault;
 void useVueVault(vault, 'key').value.value;

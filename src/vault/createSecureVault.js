@@ -2,6 +2,7 @@ import { webStorageBackend, indexedDbBackend } from './backend.js';
 import { fail } from './errors.js';
 import { importExpiryKey } from './expiry.js';
 import { importPrivateKeys } from './private-keys.js';
+import { validateValue } from './schema.js';
 import {
   ITERATIONS, random, b64, un64, parse, derive, importDataKey, seal, unseal, utf8, decodeJson
 } from './crypto.js';
@@ -599,11 +600,15 @@ export async function createSecureVault(options = {}) {
       return found;
     },
     async set(key, value, options = {}) {
-      const item = prepare(key, value, checkOptions(options).ttlMs);
-      await writePrepared([item]);
+      const ticket = epoch;
+      checkOptions(options);
+      if (options.schema !== undefined) value = await validateValue(value, options.schema);
+      const item = prepare(key, value, options.ttlMs);
+      await writePrepared([item], true, ticket);
     },
     async setMany(entries, options = {}) {
       checkOptions(options);
+      const ticket = epoch;
       if (!Array.isArray(entries) || entries.length > 10000) throw fail('INVALID_OPTIONS', 'Lote inválido.');
       const prepared = [];
       const seen = new Set();
@@ -612,13 +617,89 @@ export async function createSecureVault(options = {}) {
         for (const entry of entries) {
           if (!Array.isArray(entry) || entry.length !== 2 || seen.has(entry[0])) throw fail('INVALID_OPTIONS', 'Lote inválido o duplicado.');
           seen.add(entry[0]);
-          const item = prepare(entry[0], entry[1], options.ttlMs);
+          const value = options.schema === undefined ? entry[1] : await validateValue(entry[1], options.schema);
+          const item = prepare(entry[0], value, options.ttlMs);
           prepared.push(item);
           total += item.bytes.length;
           if (total > MAX_JSON_BYTES) throw fail('INVALID_VALUE', 'El lote excede el límite.');
         }
-        await writePrepared(prepared);
+        await writePrepared(prepared, true, ticket);
       } finally { for (const item of prepared) item.bytes.fill(0); }
+    },
+    async update(key, updater, options = {}) {
+      checkOptions(options);
+      component(key);
+      if (typeof updater !== 'function' || options.schema !== undefined) {
+        throw fail('INVALID_OPTIONS', 'Se requiere una función síncrona y opciones TTL.');
+      }
+      if (!hasLocks) throw fail('LOCK_UNAVAILABLE', 'La actualización atómica requiere Web Locks.');
+      const ticket = epoch;
+      return coordinate(async () => {
+        const current = await active(ticket);
+        const entry = await readEntry(key, current, ticket);
+        const value = updater(entry.value, entry.found);
+        const item = options.ttlMs === undefined
+          ? { key, expiresAt: entry.found ? entry.expiresAt : null,
+            bytes: validValue({ value, expiresAt: entry.found ? entry.expiresAt : null }) }
+          : prepare(key, value, options.ttlMs);
+        try {
+          const put = await sealEntry(current, key, item.bytes, item.expiresAt);
+          await active(ticket);
+          await backend.write([put], []);
+          ensureEpoch(ticket);
+          publish({ type: 'set', key });
+          return value;
+        } finally { item.bytes.fill(0); }
+      });
+    },
+    async list(options = {}) {
+      checkOptions(options);
+      const limit = options.limit ?? 50, cursor = options.cursor ?? null;
+      if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200 ||
+          (cursor !== null && (typeof cursor !== 'string' || cursor.length > 12000))) {
+        throw fail('INVALID_OPTIONS', 'Paginación inválida.');
+      }
+      const ticket = epoch, current = await active(ticket), base = recordsFor(current);
+      let after = null;
+      if (cursor !== null) {
+        const match = /^v1\.([A-Za-z0-9+/=]+)\.(.+)$/.exec(cursor);
+        if (!match) throw fail('INVALID_OPTIONS', 'Cursor inválido.');
+        if (match[1] !== current.rev) throw fail('CONFLICT', 'El cursor pertenece a otra revisión.');
+        const suffix = match[2];
+        if (current.generation) {
+          if (!/^[A-Za-z0-9_-]{43}$/.test(suffix)) throw fail('INVALID_OPTIONS', 'Cursor inválido.');
+        } else {
+          try { if (component(decodeURIComponent(suffix)) !== suffix) throw new Error(); }
+          catch { throw fail('INVALID_OPTIONS', 'Cursor inválido.'); }
+        }
+        after = base + suffix;
+      }
+      const names = await backend.page(base, after, limit + 1);
+      const entries = [];
+      let last = null, total = 0, more = names.length > limit;
+      for (const name of names.slice(0, limit)) {
+        let key;
+        if (current.generation) {
+          const raw = await backend.read(name);
+          if (raw !== null) key = (await privateHeader(parse(raw), name.slice(base.length), current, ticket)).key;
+        } else {
+          try { key = decodeURIComponent(name.slice(base.length)); }
+          catch (cause) { throw fail('INVALID_RECORD', 'Nombre de registro inválido.', cause); }
+          if (await nameFor(key, current) !== name) throw fail('INVALID_RECORD', 'Nombre de registro inválido.');
+        }
+        const entry = key === undefined ? null : await readEntry(key, current, ticket);
+        if (entry?.found) {
+          const bytes = utf8(JSON.stringify(entry.value));
+          const size = bytes.length;
+          bytes.fill(0);
+          if (entries.length && total + size > MAX_JSON_BYTES) { more = true; break; }
+          total += size;
+          entries.push([key, entry.value]);
+        }
+        last = name;
+      }
+      await active(ticket);
+      return { entries, nextCursor: more && last !== null ? 'v1.' + current.rev + '.' + last.slice(base.length) : null };
     },
     async getMany(keys) {
       if (!Array.isArray(keys) || keys.length > 10000) throw fail('INVALID_OPTIONS', 'Lista de claves inválida.');

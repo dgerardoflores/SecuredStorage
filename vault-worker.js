@@ -2,7 +2,7 @@ import { createSecureVault } from './src/vault/createSecureVault.js';
 
 const methods = new Set([
   'initialize', 'unlock', 'lock', 'rotatePassphrase', 'get', 'has', 'set', 'delete',
-  'clear', 'pruneExpired', 'keys', 'setMany', 'getMany', 'exportEncrypted', 'importEncrypted',
+  'clear', 'pruneExpired', 'keys', 'list', 'setMany', 'getMany', 'exportEncrypted', 'importEncrypted',
   'createCheckpoint', 'verifyCheckpoint'
 ]);
 

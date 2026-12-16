@@ -30,6 +30,24 @@ export function webStorageBackend(storage) {
         return keys;
       } catch (cause) { throw failure(cause); }
     },
+    async page(prefix, after, count) {
+      try {
+        // Web Storage has no ordered cursor. Keep only the smallest requested keys.
+        const keys = [];
+        for (let i = 0; i < storage.length; i++) {
+          const key = storage.key(i);
+          if (!key?.startsWith(prefix) || (after !== null && key <= after)) continue;
+          let low = 0, high = keys.length;
+          while (low < high) {
+            const mid = (low + high) >>> 1;
+            if (keys[mid] < key) low = mid + 1; else high = mid;
+          }
+          keys.splice(low, 0, key);
+          if (keys.length > count) keys.pop();
+        }
+        return keys;
+      } catch (cause) { throw failure(cause); }
+    },
     async write(puts, deletes) {
       try {
         for (const [key, value] of puts) storage.setItem(key, value);
@@ -97,6 +115,19 @@ export async function indexedDbBackend(factory) {
           if (!cursor) { done(keys); return; }
           if (keys.length >= MAX_KEYS) { abort(tooManyKeys()); return; }
           keys.push(cursor.key);
+          cursor.continue();
+        };
+      });
+    },
+    page(prefix, after, count) {
+      return transaction('readonly', (store, done) => {
+        const keys = [];
+        const req = store.openKeyCursor(IDBKeyRange.bound(after ?? prefix, prefix + '\uffff', after !== null));
+        req.onsuccess = () => {
+          const cursor = req.result;
+          if (!cursor) { done(keys); return; }
+          keys.push(cursor.key);
+          if (keys.length === count) { done(keys); return; }
           cursor.continue();
         };
       });

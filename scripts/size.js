@@ -42,14 +42,14 @@ if (process.argv.includes('--check')) {
   const budgets = {
     modern: { raw: 7500, gzip: 3200, brotli: 2900 },
     legacy: { raw: 22000, gzip: 8000, brotli: 7000 },
-    vault: { raw: 25000, gzip: 8500, brotli: 7600 },
+    vault: { raw: 26500, gzip: 9000, brotli: 8100 },
     react: { raw: 1200, gzip: 650, brotli: 600 },
     vue: { raw: 1200, gzip: 650, brotli: 600 },
     angular: { raw: 1200, gzip: 650, brotli: 600 },
     observe: { raw: 1200, gzip: 650, brotli: 600 },
     diagnostics: { raw: 3000, gzip: 1500, brotli: 1300 },
     worker: { raw: 3500, gzip: 1700, brotli: 1500 },
-    vaultWorker: { raw: 26500, gzip: 9000, brotli: 8100 },
+    vaultWorker: { raw: 28000, gzip: 9500, brotli: 8600 },
     index: { raw: 30000, gzip: 11500, brotli: 10000 }
   };
   for (const [entry, limits] of Object.entries(budgets)) {
