@@ -7,3 +7,5 @@ export declare function createVaultSignal(vault: SecureVault, key: string, destr
   refresh(): Promise<void>;
   dispose(): void;
 };
+/** Call in an injection context. The observer is disposed with its owner. */
+export declare function injectVaultSignal(vault: SecureVault, key: string): ReturnType<typeof createVaultSignal>;

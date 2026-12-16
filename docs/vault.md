@@ -74,6 +74,8 @@ Las copias son cadenas cifradas con una contraseña independiente. La importaci�
 
 ## Frameworks
 
+Consulta la [guía de integración](./frameworks.md) para ejemplos de JavaScript, React, Vue y Angular.
+
 Los adaptadores son opcionales y se importan por separado. Crea y desbloquea la bóveda en el cliente. Evita compartir instancias entre solicitudes SSR.
 
 ~~~js

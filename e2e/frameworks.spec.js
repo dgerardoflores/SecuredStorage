@@ -28,3 +28,15 @@ test('React oculta el valor anterior al cambiar de clave', async ({ page }) => {
   await expect(page.locator('#react-value')).toHaveText('otro');
   await page.evaluate(() => window.frameworkFixture.dispose());
 });
+
+test('Vue sigue claves reactivas y los adaptadores liberan sus suscripciones', async ({ page }) => {
+  await page.goto('/');
+  await page.evaluate(() => import('/framework-fixture.js'));
+  await expect(page.locator('#vue-value')).toHaveText('inicial');
+  await page.evaluate(() => window.frameworkFixture.switchVueKey());
+  await expect(page.locator('#vue-value')).toHaveText('null');
+  await page.evaluate(() => window.frameworkFixture.resolveOther());
+  await expect(page.locator('#vue-value')).toHaveText('otro');
+  await page.evaluate(() => window.frameworkFixture.dispose());
+  await expect.poll(() => page.evaluate(() => window.frameworkFixture.listenerCount())).toBe(0);
+});

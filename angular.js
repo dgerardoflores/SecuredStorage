@@ -1,4 +1,4 @@
-import { signal } from '@angular/core';
+import { DestroyRef, inject, signal } from '@angular/core';
 import { observeVault } from './src/vault/observe.js';
 
 export function createVaultSignal(vault, key, destroyRef) {
@@ -14,4 +14,9 @@ export function createVaultSignal(vault, key, destroyRef) {
     refresh: observer.refresh,
     dispose() { unregister?.(); observer.dispose(); }
   };
+}
+
+// Call in an Angular injection context to dispose with its owner.
+export function injectVaultSignal(vault, key) {
+  return createVaultSignal(vault, key, inject(DestroyRef));
 }

@@ -1,145 +1,97 @@
 # secured-storage
 
-Almacenamiento cifrado para `localStorage` y `sessionStorage` con Web Crypto. Incluye tipos TypeScript y no requiere dependencias de ejecución externas.
+[English](#english) · [Español](#español)
 
-## Instalación
+## English
+
+Encrypted browser storage with Web Crypto. Supports localStorage, sessionStorage and IndexedDB, with optional React, Vue and Angular adapters and TypeScript types.
+
+### Install
 
 ```sh
 npm install secured-storage
 ```
 
-## Bóveda con sesiones
+### Vault
 
-Para abrir una sesión, rotar la contraseña y trabajar con IndexedDB, usa la entrada opcional `secured-storage/vault`.
+Create a vault in the browser. Initialize it once with a passphrase supplied by the user. On subsequent visits, use `unlock`.
 
-~~~js
+```js
 import { createSecureVault } from 'secured-storage/vault';
 
-const vault = await createSecureVault({ namespace: 'mi-app', driver: 'indexedDB' });
-await vault.initialize(passphrase); // solo al crearla
-await vault.set('tema', 'oscuro');
+const vault = await createSecureVault({ namespace: 'my-app', driver: 'indexedDB' });
+await vault.initialize(passphrase); // New vault only
+await vault.set('theme', 'dark');
+const theme = await vault.get('theme');
 vault.lock();
 await vault.unlock(passphrase);
-~~~
-
-La [guía de seguridad v4](./docs/vault-security.md) explica la rotación real de claves y los checkpoints externos. La [guía de la bóveda](./docs/vault.md) incluye migración, copias cifradas, TTL, sincronización y adaptadores para React, Vue y Angular.
-
-## API v2
-
-Esta API de compatibilidad conserva nombres visibles. Para nombres privados y rotación real de claves, usa la bóveda v4.
-
-```js
-import { createSecureStorage } from 'secured-storage/modern';
-
-// Recibe la contraseña del usuario en tu aplicación.
-async function savePreferences(passphrase) {
-  const storage = await createSecureStorage({
-    namespace: 'mi-app',
-    passphrase,
-    driver: 'localStorage' // también 'sessionStorage'
-  });
-
-  await storage.set('preferencias', { tema: 'oscuro' });
-  return storage.get('preferencias');
-}
+vault.dispose(); // When the instance is no longer needed
 ```
 
-La contraseña debe tener al menos 12 caracteres. Usa una frase larga e impredecible y mantenla fuera del código y del almacenamiento web. Ejecuta la API en un navegador con Web Crypto disponible, normalmente bajo HTTPS o en localhost.
+The vault supports password rotation, TTL, encrypted backups and change subscriptions. See the [vault guide](./docs/vault.md) for details.
 
-#### Métodos v2
+### Frameworks and JavaScript
 
-| Método | Resultado |
+| Environment | Entry point |
 | --- | --- |
-| `await storage.set(key, value)` | Guarda un valor JSON. |
-| `await storage.get(key)` | Devuelve el valor o `null` si la clave no existe. |
-| `await storage.delete(key)` | Devuelve si existía la clave. |
-| `await storage.clear()` | Borra los registros del namespace. |
+| JavaScript / TypeScript | `secured-storage/observe` |
+| React 18+ | `secured-storage/react` |
+| Vue 3.3+ | `secured-storage/vue` |
+| Angular 17+ | `secured-storage/angular` |
 
-`get` también devuelve `null` si ese fue el valor guardado. Los valores deben ser JSON simples. Se admiten hasta 5 MiB de JSON UTF-8, 64 niveles de profundidad y 100 000 nodos. El navegador puede imponer límites menores.
+See [framework integration](./docs/frameworks.md) and the [English quickstart](./docs/quickstart-en.md). Framework dependencies are optional.
 
-Las operaciones son asíncronas. Puedes consultar el código de un error con `SecureStorageError`.
+### Other APIs and security
 
-```js
-import { SecureStorageError } from 'secured-storage';
+`secured-storage/modern` provides `createSecureStorage` for simpler per-record storage with visible key names. `secured-storage/legacy` is read-only for migrating 1.x data. See [migration](./docs/migration.md) and [storage recovery](./docs/resilience.md).
 
-async function readPreferences(storage) {
-  try {
-    return await storage.get('preferencias');
-  } catch (error) {
-    if (error instanceof SecureStorageError) {
-      console.error(error.code);
-    }
-    throw error;
-  }
-}
-```
+Use HTTPS or localhost and a strong passphrase. An unlocked vault is accessible to malicious scripts running in the same origin. Local encryption alone cannot prevent deletion or rollback. Read [SECURITY.md](./SECURITY.md) and the [vault security guide](./docs/vault-security.md).
 
-## IndexedDB
+## Español
 
-Selecciona `driver: 'indexedDB'` para guardar la bóveda en IndexedDB. La API original sigue usando su almacenamiento habitual.
+Almacenamiento cifrado para navegadores con Web Crypto. Compatible con localStorage, sessionStorage e IndexedDB, con adaptadores opcionales para React, Vue y Angular y tipos TypeScript.
 
-~~~js
-import { createSecureVault } from 'secured-storage/vault';
-
-const vault = await createSecureVault({ namespace: 'mi-app', driver: 'indexedDB' });
-
-// Primera vez
-await vault.initialize(passphrase);
-await vault.set('perfil', { nombre: 'Ana' });
-vault.dispose();
-
-// Al volver a abrir
-const reopened = await createSecureVault({ namespace: 'mi-app', driver: 'indexedDB' });
-await reopened.unlock(passphrase);
-const perfil = await reopened.get('perfil');
-reopened.dispose();
-~~~
-
-IndexedDB admite lotes transaccionales con `setMany()`. Consulta la [guía de la bóveda](./docs/vault.md) para migrar datos existentes.
-
-## Cuotas y recuperación
-
-Consulta la [guía de almacenamiento](./docs/resilience.md) para diagnosticar cuotas, solicitar persistencia, migrar entre controladores y usar un worker opcional. La [revisión criptográfica interna](./docs/crypto-review.md) documenta controles y riesgos pendientes.
-
-## Seguridad
-
-Cada registro moderno usa AES-256-GCM con sal e IV aleatorios. La clave se deriva de la contraseña mediante PBKDF2-SHA-256 con 600 000 iteraciones. La biblioteca no persiste la contraseña ni las claves derivadas.
-
-La API v2 conserva nombres visibles. La bóveda v4 cifra nombres y expiraciones persistidos. El cifrado local no protege frente a scripts maliciosos en la aplicación, contraseñas débiles o dispositivos comprometidos. Tampoco impide borrar datos o restaurar registros antiguos válidos. Evita almacenar secretos de alto riesgo y consulta [SECURITY.md](./SECURITY.md).
-
-Las escrituras usan Web Locks cuando está disponible. Sin esa API, la coordinación se limita al mismo contexto JavaScript. Usa `requireWebLocks: true` si necesitas rechazar la inicialización cuando no esté disponible. `clear()` puede quedar incompleto si falla el almacenamiento.
-
-## API heredada
-
-La entrada `secured-storage/legacy` permite leer datos 1.x para migrarlos. Las escrituras y la creación de claves heredadas están deshabilitadas. `clear` exige claves originales explícitas y nunca confía en el índice antiguo.
-
-~~~js
-import { SecuredStorage } from 'secured-storage/legacy';
-import { createSecureVault } from 'secured-storage/vault';
-
-SecuredStorage.initialize(); // solo si ya existen datos 1.x
-const vault = await createSecureVault({ namespace: 'mi-app', driver: 'indexedDB' });
-await vault.initialize(passphrase); // bóveda nueva
-const report = await vault.migrateFrom(SecuredStorage, ['preferencias']);
-~~~
-
-Valida la procedencia de los datos 1.x antes de confiar en ellos. La migración conserva el origen. Consulta la [guía de migración](./docs/migration.md).
-
-## Tamaño
-
-La entrada `secured-storage/modern` excluye el código heredado y se distribuye en un archivo. La compilación local mide aproximadamente 2.8 kB con gzip y 2.6 kB con Brotli. La bóveda opcional mide aproximadamente 7.7 kB con gzip y 7.0 kB con Brotli. Los adaptadores añaden entre 0.36 y 0.42 kB con gzip, sin contar los frameworks. La compresión HTTP depende del servidor de la aplicación.
-
-Ejecuta `npm run size` para medir las entradas y `npm run check:size` para comprobar sus límites en CI.
-
-## Desarrollo
+### Instalación
 
 ```sh
-npm ci
-npm run build
-npm test
-npm run test:types
-npx playwright install chromium firefox webkit
-npm run test:browser
+npm install secured-storage
 ```
 
-Consulta [CHANGELOG.md](./CHANGELOG.md) para ver los cambios. Licencia [ISC](./LICENSE). Las licencias de componentes incluidos figuran en [THIRD_PARTY_NOTICES.md](./THIRD_PARTY_NOTICES.md).
+### Bóveda
+
+Crea la bóveda en el navegador. Inicialízala una sola vez con una contraseña proporcionada por el usuario. En visitas posteriores, usa `unlock`.
+
+```js
+import { createSecureVault } from 'secured-storage/vault';
+
+const vault = await createSecureVault({ namespace: 'mi-app', driver: 'indexedDB' });
+await vault.initialize(passphrase); // Solo para una bóveda nueva
+await vault.set('tema', 'oscuro');
+const tema = await vault.get('tema');
+vault.lock();
+await vault.unlock(passphrase);
+vault.dispose(); // Cuando ya no se necesite la instancia
+```
+
+La bóveda admite rotación de contraseña, TTL, copias cifradas y suscripciones a cambios. Consulta la [guía de la bóveda](./docs/vault.md).
+
+### Frameworks y JavaScript
+
+| Entorno | Importación |
+| --- | --- |
+| JavaScript / TypeScript | `secured-storage/observe` |
+| React 18+ | `secured-storage/react` |
+| Vue 3.3+ | `secured-storage/vue` |
+| Angular 17+ | `secured-storage/angular` |
+
+Consulta la [guía de integración](./docs/frameworks.md) y la [guía rápida en inglés](./docs/quickstart-en.md). Las dependencias de los frameworks son opcionales.
+
+### Otras API y seguridad
+
+`secured-storage/modern` ofrece `createSecureStorage` para almacenar registros individuales con nombres de clave visibles. `secured-storage/legacy` permite leer datos 1.x para migrarlos. Consulta [migración](./docs/migration.md) y [recuperación](./docs/resilience.md).
+
+Usa HTTPS o localhost y una contraseña fuerte. Los scripts maliciosos del mismo origen pueden acceder a una bóveda desbloqueada. El cifrado local por sí solo no impide el borrado ni la restauración de datos antiguos. Lee [SECURITY.md](./SECURITY.md) y la [guía de seguridad](./docs/vault-security.md).
+
+---
+
+[llms.txt](./llms.txt) · [Changelog](./CHANGELOG.md) · [ISC license](./LICENSE)

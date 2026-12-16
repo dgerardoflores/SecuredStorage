@@ -1,0 +1,15 @@
+# secured-storage
+
+> TypeScript and JavaScript library for encrypted browser storage using Web Crypto. The optional vault supports IndexedDB, localStorage and sessionStorage, with separate React, Vue and Angular adapters.
+
+Use `secured-storage/vault` for sessions, locking, password rotation and private key names. Use `secured-storage/modern` for the simpler per-record storage API. Browser APIs require a secure context, typically HTTPS or localhost. Do not put passphrases in source code or web storage.
+
+## Documentation
+
+- [English quickstart and API selection](docs/quickstart-en.md): Installation, browser usage and limitations.
+- [README](README.md): Spanish overview and bundle sizes.
+- [Framework integration](docs/frameworks.md): React, Vue, Angular and plain JavaScript examples.
+- [Vault guide](docs/vault.md): Sessions, events, expiration, backups and migration.
+- [Vault security](docs/vault-security.md): Threat model and key rotation limits.
+- [Migration](docs/migration.md): Reading legacy 1.x data.
+- [Storage resilience](docs/resilience.md): Quotas, persistence and recovery.

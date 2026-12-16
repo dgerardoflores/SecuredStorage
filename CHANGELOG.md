@@ -1,6 +1,12 @@
 # Changelog
 
-## 2.0.0 — sin publicar
+## 2.1.0
+
+- Documenta la API en inglés y español en el README.
+- Añade `llms.txt`, una guía rápida en inglés y metadatos de búsqueda.
+- Añade `secured-storage/observe` para JavaScript, claves reactivas en Vue e inyección con limpieza en Angular.
+
+## 2.0.0
 
 ### Cambios incompatibles
 

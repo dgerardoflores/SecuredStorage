@@ -8,7 +8,7 @@ export function buildBundles(write) {
   return build({
     entryPoints: {
       modern: 'modern.js', legacy: 'legacy.js', vault: 'vault.js',
-      react: 'react.js', vue: 'vue.js', angular: 'angular.js',
+      react: 'react.js', vue: 'vue.js', angular: 'angular.js', observe: 'src/vault/observe.js',
       diagnostics: 'diagnostics.js', worker: 'worker.js', 'vault-worker': 'vault-worker.js'
     },
     outdir: 'dist',

@@ -2,14 +2,17 @@
 export function observeVault(vault, key, update) {
   let generation = 0, disposed = false;
   async function refresh() {
+    if (disposed) return;
     const ticket = ++generation;
     update({ value: null, loading: true, error: null });
+    let value;
     try {
-      const value = await vault.get(key);
-      if (!disposed && ticket === generation) update({ value, loading: false, error: null });
+      value = await vault.get(key);
     } catch (error) {
       if (!disposed && ticket === generation) update({ value: null, loading: false, error });
+      return;
     }
+    if (!disposed && ticket === generation) update({ value, loading: false, error: null });
   }
   const unsubscribe = vault.subscribe(event => {
     if (event.type === 'lock') {
@@ -23,6 +26,9 @@ export function observeVault(vault, key, update) {
   void refresh();
   return {
     refresh,
-    dispose() { disposed = true; generation++; unsubscribe(); }
+    dispose() {
+      if (disposed) return;
+      disposed = true; generation++; unsubscribe();
+    }
   };
 }

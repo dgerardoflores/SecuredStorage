@@ -1,7 +1,7 @@
 {
   "name": "secured-storage",
-  "version": "2.0.0",
-  "description": "Almacenamiento cifrado para navegadores mediante Web Crypto.",
+  "version": "2.1.0",
+  "description": "Encrypted browser storage and vault using Web Crypto, AES-GCM, localStorage, sessionStorage and IndexedDB. React, Vue and Angular adapters with TypeScript types.",
   "main": "./dist/index.js",
   "type": "module",
   "scripts": {
@@ -25,8 +25,17 @@
     "aes-gcm",
     "localstorage",
     "sessionstorage",
+    "indexeddb",
     "encryption",
-    "browser"
+    "encrypted-storage",
+    "secure-storage",
+    "browser-storage",
+    "browser",
+    "typescript",
+    "javascript",
+    "react",
+    "vue",
+    "angular"
   ],
   "repository": {
     "type": "git",
@@ -73,6 +82,11 @@
       "import": "./dist/angular.js",
       "default": "./dist/angular.js"
     },
+    "./observe": {
+      "types": "./observe.d.ts",
+      "import": "./dist/observe.js",
+      "default": "./dist/observe.js"
+    },
     "./diagnostics": {
       "types": "./diagnostics.d.ts",
       "import": "./dist/diagnostics.js",
@@ -106,13 +120,17 @@
     "react.d.ts",
     "vue.d.ts",
     "angular.d.ts",
+    "observe.d.ts",
     "docs/vault.md",
     "diagnostics.d.ts",
     "worker.d.ts",
     "vault-worker.d.ts",
     "docs/resilience.md",
     "docs/crypto-review.md",
-    "docs/vault-security.md"
+    "docs/vault-security.md",
+    "docs/frameworks.md",
+    "llms.txt",
+    "docs/quickstart-en.md"
   ],
   "devDependencies": {
     "@angular/core": "^20.3.36",

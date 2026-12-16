@@ -7,7 +7,9 @@ import { SecuredStorage as LegacyStorage } from 'secured-storage/legacy';
 import { createSecureVault, VaultError, type SecureVault } from 'secured-storage/vault';
 import { useVaultValue as useReactVault } from 'secured-storage/react';
 import { useVaultValue as useVueVault } from 'secured-storage/vue';
-import { createVaultSignal } from 'secured-storage/angular';
+import { createVaultSignal, injectVaultSignal } from 'secured-storage/angular';
+import { ref } from 'vue';
+import { observeVault } from 'secured-storage/observe';
 
 declare const adapter: StorageAdapter;
 async function example() {
@@ -42,6 +44,12 @@ void vault.migrateFrom(LegacyStorage, ['a']);
 void useReactVault;
 void useVueVault(vault, 'key').value.value;
 void createVaultSignal(vault, 'key').value();
+void injectVaultSignal(vault, 'key').value();
+void useVueVault(vault, ref('key'));
+void useVueVault(vault, () => 'key');
+const observation = observeVault(vault, 'key', state => { void state.value; });
+void observation.refresh();
+observation.dispose();
 void new VaultError('LOCKED', 'locked');
 
 import { getStorageDiagnostics, requestPersistentStorage } from 'secured-storage/diagnostics';

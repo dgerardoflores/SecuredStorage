@@ -1,13 +1,15 @@
 import { createElement, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { createApp, h } from 'vue';
+import { createApp, h, ref } from 'vue';
+import { Injector, runInInjectionContext } from '@angular/core';
 import { useVaultValue as useReactValue } from '../dist/react.js';
 import { useVaultValue as useVueValue } from '../dist/vue.js';
-import { createVaultSignal } from '../dist/angular.js';
+import { injectVaultSignal } from '../dist/angular.js';
 
 let value = 'inicial';
 let switchKey, resolveOther;
+const vueKey = ref('key');
 const renders = [];
 const listeners = new Set();
 const vault = {
@@ -29,17 +31,20 @@ const root = createRoot(reactNode);
 root.render(createElement(ReactView));
 const app = createApp({
   setup() {
-    const state = useVueValue(vault, 'key');
+    const state = useVueValue(vault, vueKey);
     return () => h('span', String(state.value.value));
   }
 });
 app.mount(vueNode);
-const angular = createVaultSignal(vault, 'key');
+const injector = Injector.create({ providers: [] });
+const angular = runInInjectionContext(injector, () => injectVaultSignal(vault, 'key'));
 window.frameworkFixture = {
   set(next) { value = next; for (const fn of listeners) fn({ type: 'set', key: 'key' }); },
   lock() { value = null; for (const fn of listeners) fn({ type: 'lock' }); },
   angularValue() { return angular.value(); },
   switchKey() { flushSync(() => switchKey('other')); return renders.filter(r => r.key === 'other'); },
   resolveOther() { resolveOther('otro'); },
-  dispose() { root.unmount(); app.unmount(); angular.dispose(); }
+  switchVueKey() { vueKey.value = 'other'; },
+  listenerCount() { return listeners.size; },
+  dispose() { root.unmount(); app.unmount(); injector.destroy(); }
 };
