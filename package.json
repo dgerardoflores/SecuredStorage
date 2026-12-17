@@ -107,6 +107,11 @@
       "types": "./vault-worker.d.ts",
       "import": "./dist/vault-worker.js",
       "default": "./dist/vault-worker.js"
+    },
+    "./dom-storage": {
+      "types": "./dom-storage.d.ts",
+      "import": "./dist/dom-storage.js",
+      "default": "./dist/dom-storage.js"
     }
   },
   "sideEffects": false,
@@ -138,10 +143,12 @@
     "llms.txt",
     "docs/quickstart-en.md",
     "docs/publishing.md",
-    "docs/security-release-checklist.md"
+    "docs/security-release-checklist.md",
+    "dom-storage.d.ts"
   ],
   "devDependencies": {
     "@angular/core": "^20.3.36",
+    "@gerardofloresdev/dom-storage": "2.1.0",
     "@noble/ciphers": "^2.5.0",
     "@playwright/test": "^1.66.0",
     "blueimp-md5": "^2.19.0",

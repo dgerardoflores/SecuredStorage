@@ -23,6 +23,7 @@ function total(names) {
   return sum;
 }
 const entries = {
+  domStorage: total(['dom-storage.js']),
   modern: total(['modern.js']),
   legacy: total(['legacy.js']),
   vault: total(['vault.js']),
@@ -40,6 +41,7 @@ console.log(JSON.stringify({ files, entries }, null, 2));
 if (process.argv.includes('--check')) {
   // Byte budgets for individually compressed HTTP resources.
   const budgets = {
+    domStorage: { raw: 1600, gzip: 850, brotli: 750 },
     modern: { raw: 7500, gzip: 3200, brotli: 2900 },
     legacy: { raw: 22000, gzip: 8000, brotli: 7000 },
     vault: { raw: 26500, gzip: 9000, brotli: 8100 },

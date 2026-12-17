@@ -25,6 +25,12 @@ Web Locks se requiere de forma predeterminada para coordinar escrituras y rotaci
 
 ## Datos y expiración
 
+### Almacenamiento personalizado
+
+El controlador `custom` recibe un objeto síncrono compatible con Web Storage mediante `storage`. Puedes usar `createDomStorageAdapter` de `secured-storage/dom-storage` con una instancia de [DOM Storage](https://github.com/dgerardoflores/dom-storage) ([npm](https://www.npmjs.com/package/@gerardofloresdev/dom-storage)). Reutiliza el mismo adaptador para que las bóvedas compartan notificaciones dentro del mismo contexto de módulo.
+
+El controlador personalizado no propaga eventos entre pestañas. Web Locks sigue siendo obligatorio por defecto. Desactivarlo limita la coordinación al contexto actual. Un backend que escribe a disco de forma asíncrona no garantiza durabilidad al terminar una operación de la bóveda. Para datos importantes, usa IndexedDB en el navegador o un backend con garantías verificadas.
+
 ### Actualización atómica
 
 ~~~js

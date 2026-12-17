@@ -68,3 +68,9 @@ void createWorkerVault(worker, 'app');
 void workerVault.lock();
 void vault.migrateTo(vault, 'frase de respaldo segura');
 void installVaultWorker;
+
+import { createDomStorageAdapter, type DomStorageLike } from 'secured-storage/dom-storage';
+declare const domStorage: DomStorageLike;
+const domAdapter: StorageAdapter = createDomStorageAdapter(domStorage);
+void createSecureVault({ namespace: 'custom', driver: 'custom', storage: domAdapter });
+void createSecureStorage({ namespace: 'custom', passphrase: 'una frase de prueba larga', storage: domAdapter });

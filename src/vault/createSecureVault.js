@@ -11,6 +11,8 @@ import { withLocalLock } from '../core/locks.js';
 
 const META_VERSION = 3;
 const localListeners = new Map();
+const customStorageIds = new WeakMap();
+let nextCustomStorageId = 0;
 let contextId;
 function component(value) {
   if (typeof value !== 'string' || !value.length || value.length > 1024) {
@@ -59,9 +61,9 @@ export async function createSecureVault(options = {}) {
   }
   let backend, webStorage;
   if (driver === 'indexedDB') backend = await indexedDbBackend(options.indexedDB);
-  else if (driver === 'localStorage' || driver === 'sessionStorage') {
+  else if (driver === 'localStorage' || driver === 'sessionStorage' || driver === 'custom') {
     let storage;
-    try { storage = options.storage ?? globalThis[driver]; }
+    try { storage = options.storage ?? (driver === 'custom' ? null : globalThis[driver]); }
     catch (cause) { throw fail('STORAGE_UNAVAILABLE', 'Almacenamiento no disponible.', cause); }
     backend = webStorageBackend(storage);
     webStorage = storage;
@@ -70,7 +72,11 @@ export async function createSecureVault(options = {}) {
   let session = null, epoch = 0, disposed = false, channel, storageListener;
   contextId ??= b64(random(crypto, 16));
   const listeners = new Set();
-  const busName = prefix + driver;
+  let busName = prefix + driver;
+  if (driver === 'custom') {
+    if (!customStorageIds.has(webStorage)) customStorageIds.set(webStorage, ++nextCustomStorageId);
+    busName += ':' + customStorageIds.get(webStorage);
+  }
   function emit(event) {
     for (const listener of listeners) {
       try { listener(Object.freeze({ ...event })); } catch { /* Isolate subscribers. */ }
@@ -87,7 +93,7 @@ export async function createSecureVault(options = {}) {
   const localReceive = event => receive(event);
   if (!localListeners.has(busName)) localListeners.set(busName, new Set());
   localListeners.get(busName).add(localReceive);
-  if (driver !== 'sessionStorage' && typeof self !== 'undefined' && typeof BroadcastChannel === 'function') {
+  if (driver !== 'sessionStorage' && driver !== 'custom' && typeof self !== 'undefined' && typeof BroadcastChannel === 'function') {
     try {
       channel = new BroadcastChannel(busName);
       channel.onmessage = message => {
@@ -126,7 +132,7 @@ export async function createSecureVault(options = {}) {
   function coordinate(operation) {
     ensureOpen();
     if (hasLocks) return locks.request(prefix + 'write', operation);
-    return withLocalLock(prefix + driver, operation);
+    return withLocalLock(busName, operation);
   }
   const generationPrefix = generation => prefix + 'g:' + generation + ':r:';
   const recordsFor = current => current.generation ? generationPrefix(current.generation) : recordPrefix;

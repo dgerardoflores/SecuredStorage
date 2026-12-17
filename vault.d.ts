@@ -13,7 +13,7 @@ export declare class VaultError extends Error {
 }
 export interface VaultOptions {
   namespace: string;
-  driver?: 'localStorage' | 'sessionStorage' | 'indexedDB';
+  driver?: 'localStorage' | 'sessionStorage' | 'indexedDB' | 'custom';
   storage?: StorageAdapter;
   indexedDB?: IDBFactory;
   crypto?: Crypto;
