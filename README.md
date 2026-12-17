@@ -51,7 +51,7 @@ Use a user-provided passphrase. Web Crypto requires a secure context; Web Locks 
 | Entry / Entrada | gzip | Brotli |
 | --- | ---: | ---: |
 | `secured-storage/modern` | 2.8 KB | 2.6 KB |
-| `secured-storage/vault` | 8.7 KB | 7.9 KB |
+| `secured-storage/vault` | 9.1 KB | 8.3 KB |
 <!-- bundle-size:end -->
 
 Standalone minified bundles, excluding frameworks. / Bundles minificados independientes, sin frameworks.

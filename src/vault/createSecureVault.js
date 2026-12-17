@@ -1,4 +1,5 @@
 import { webStorageBackend, indexedDbBackend } from './backend.js';
+import { journaledWebStorageBackend } from './web-storage-journal.js';
 import { fail } from './errors.js';
 import { importExpiryKey } from './expiry.js';
 import { importPrivateKeys } from './private-keys.js';
@@ -59,13 +60,16 @@ export async function createSecureVault(options = {}) {
   if ((options.requireWebLocks ?? true) && !hasLocks) {
     throw fail('LOCK_UNAVAILABLE', 'Web Locks es necesario para coordinar la bóveda.');
   }
-  let backend, webStorage;
+  let backend, webStorage, atomicStorageAvailable = true;
   if (driver === 'indexedDB') backend = await indexedDbBackend(options.indexedDB);
   else if (driver === 'localStorage' || driver === 'sessionStorage' || driver === 'custom') {
     let storage;
     try { storage = options.storage ?? (driver === 'custom' ? null : globalThis[driver]); }
     catch (cause) { throw fail('STORAGE_UNAVAILABLE', 'Almacenamiento no disponible.', cause); }
-    backend = webStorageBackend(storage);
+    if (driver === 'localStorage' && !options.storage && typeof window !== 'undefined') {
+      try { backend = await journaledWebStorageBackend(storage, options.indexedDB); }
+      catch { backend = webStorageBackend(storage); atomicStorageAvailable = false; }
+    } else backend = webStorageBackend(storage);
     webStorage = storage;
   } else throw fail('INVALID_OPTIONS', 'Controlador desconocido.');
 
@@ -660,7 +664,7 @@ export async function createSecureVault(options = {}) {
       if (typeof updater !== 'function' || options.schema !== undefined) {
         throw fail('INVALID_OPTIONS', 'Se requiere una función síncrona y opciones TTL.');
       }
-      if (!hasLocks) throw fail('LOCK_UNAVAILABLE', 'La actualización atómica requiere Web Locks.');
+      if (!hasLocks || !atomicStorageAvailable) throw fail('LOCK_UNAVAILABLE', 'La actualización atómica requiere Web Locks e IndexedDB para localStorage.');
       const ticket = epoch;
       return coordinate(async () => {
         const current = await active(ticket);
@@ -673,7 +677,8 @@ export async function createSecureVault(options = {}) {
         try {
           const put = await sealEntry(current, key, item.bytes, item.expiresAt);
           await active(ticket);
-          await backend.write([put], []);
+          if (backend.remember) await backend.remember(...put);
+          else await backend.write([put], []);
           ensureEpoch(ticket);
           publish({ type: 'set', key });
           return value;

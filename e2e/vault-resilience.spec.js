@@ -80,3 +80,26 @@ test('IndexedDB pagina y limpia una bóveda grande', async ({ page }) => {
   }, count);
   expect(result).toEqual({ count, pages: Math.ceil(count / 100), remaining: 0 });
 });
+
+test('localStorage conserva cambios y borrados entre actualizaciones de dos pestañas', async ({ page, context }) => {
+  const other = await context.newPage();
+  await Promise.all([page.goto('/'), other.goto('/')]);
+  const namespace = 'journal-' + Date.now();
+  const open = tab => tab.evaluate(async namespace => {
+    const { createSecureVault } = await import('/dist/vault.js');
+    window.vault = await createSecureVault({ namespace, driver: 'localStorage' });
+  }, namespace);
+  try {
+    await Promise.all([open(page), open(other)]);
+    await page.evaluate(() => window.vault.initialize('una frase de prueba larga'));
+    await other.evaluate(() => window.vault.unlock('una frase de prueba larga'));
+    await page.evaluate(() => window.vault.set('count', 10));
+    expect(await other.evaluate(() => window.vault.update('count', n => n + 1))).toBe(11);
+    await page.evaluate(() => window.vault.delete('count'));
+    expect(await other.evaluate(() => window.vault.update('count', n => (n ?? 0) + 1))).toBe(1);
+    expect(await page.evaluate(() => window.vault.get('count'))).toBe(1);
+  } finally {
+    await Promise.all([page, other].map(tab => tab.evaluate(() => window.vault?.dispose())));
+    await other.close();
+  }
+});

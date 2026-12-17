@@ -37,7 +37,7 @@ El controlador personalizado no propaga eventos entre pestañas. Web Locks sigue
 const count = await vault.update('count', (value, exists) => (exists ? Number(value) : 0) + 1);
 ~~~
 
-La función debe ser síncrona y devolver JSON válido. Recibe `null` y `false` si el registro no existe o expiró. La operación requiere Web Locks y coordina escritores que usan la biblioteca. Conserva el TTL existente salvo que se indique `ttlMs`. Si la función falla, no se escribe el valor.
+La función debe ser síncrona y devolver JSON válido. Recibe `null` y `false` si el registro no existe o expiró. La operación requiere Web Locks y coordina escritores que usan la biblioteca. En el navegador, el controlador nativo localStorage también requiere IndexedDB para mantener un diario de los registros cifrados y evitar lecturas desactualizadas entre pestañas. El diario consume espacio adicional. Si IndexedDB no está disponible, update falla con LOCK_UNAVAILABLE. Usa el controlador indexedDB para almacenamiento de mayor volumen. Conserva el TTL existente salvo que se indique `ttlMs`. Si la función falla, no se escribe el valor.
 
 ### Paginación
 

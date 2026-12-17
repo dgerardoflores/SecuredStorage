@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.4
+
+- Corrige lecturas desactualizadas durante actualizaciones concurrentes de localStorage usando un diario cifrado en IndexedDB.
+
 ## 2.2.3
 
 - Permite instalar la versión fijada de Storagera para las pruebas de integración con la política de antigüedad de pnpm.
