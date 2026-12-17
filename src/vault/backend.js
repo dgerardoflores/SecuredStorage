@@ -1,8 +1,5 @@
 import { VaultError } from './errors.js';
 
-const MAX_KEYS = 10000;
-function tooManyKeys() { return new VaultError('INVALID_VALUE', 'Demasiadas claves en la bóveda.'); }
-
 function failure(cause) {
   if (cause instanceof VaultError) return cause;
   return new VaultError(cause?.name === 'QuotaExceededError' ? 'QUOTA_EXCEEDED' : 'STORAGE_UNAVAILABLE',
@@ -16,19 +13,6 @@ export function webStorageBackend(storage) {
   return {
     async read(key) {
       try { return storage.getItem(key); } catch (cause) { throw failure(cause); }
-    },
-    async keys(prefix) {
-      try {
-        const keys = [];
-        for (let i = 0; i < storage.length; i++) {
-          const key = storage.key(i);
-          if (key?.startsWith(prefix)) {
-            if (keys.length >= MAX_KEYS) throw tooManyKeys();
-            keys.push(key);
-          }
-        }
-        return keys;
-      } catch (cause) { throw failure(cause); }
     },
     async page(prefix, after, count) {
       try {
@@ -48,9 +32,12 @@ export function webStorageBackend(storage) {
         return keys;
       } catch (cause) { throw failure(cause); }
     },
-    async write(puts, deletes) {
+    async write(puts, deletes, onPut) {
       try {
-        for (const [key, value] of puts) storage.setItem(key, value);
+        for (const [key, value] of puts) {
+          storage.setItem(key, value);
+          onPut?.();
+        }
         for (const key of deletes) storage.removeItem(key);
       } catch (cause) { throw failure(cause); }
     },
@@ -104,19 +91,6 @@ export async function indexedDbBackend(factory) {
       return transaction('readonly', (store, done) => {
         const req = store.get(key);
         req.onsuccess = () => done(req.result ?? null);
-      });
-    },
-    keys(prefix) {
-      return transaction('readonly', (store, done, abort) => {
-        const keys = [];
-        const req = store.openKeyCursor(IDBKeyRange.bound(prefix, prefix + '\uffff'));
-        req.onsuccess = () => {
-          const cursor = req.result;
-          if (!cursor) { done(keys); return; }
-          if (keys.length >= MAX_KEYS) { abort(tooManyKeys()); return; }
-          keys.push(cursor.key);
-          cursor.continue();
-        };
       });
     },
     page(prefix, after, count) {

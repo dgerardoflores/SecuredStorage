@@ -229,6 +229,27 @@ export async function createSecureVault(options = {}) {
       publish({ type: 'unlock' });
     } finally { raw.fill(0); }
   }
+  // Page by physical key so deletion and traversal do not depend on a full key list.
+  async function* namesUnder(base) {
+    let after = null;
+    while (true) {
+      const names = await backend.page(base, after, 200);
+      if (!names.length) return;
+      for (const name of names) yield name;
+      after = names[names.length - 1];
+    }
+  }
+  async function deletePrefix(base) {
+    let batch = [];
+    for await (const name of namesUnder(base)) {
+      batch.push(name);
+      if (batch.length === 200) {
+        await backend.write([], batch);
+        batch = [];
+      }
+    }
+    if (batch.length) await backend.write([], batch);
+  }
   async function initialize(passphrase) {
     ensureOpen();
     if (session) lock();
@@ -237,7 +258,7 @@ export async function createSecureVault(options = {}) {
     await coordinate(async () => {
       ensureEpoch(ticket);
       if (await metadata()) throw fail('ALREADY_INITIALIZED', 'La bóveda ya existe.');
-      if ((await backend.keys(recordPrefix)).length || (await backend.keys(prefix + 'g:')).length) {
+      if ((await backend.page(recordPrefix, null, 1)).length || (await backend.page(prefix + 'g:', null, 1)).length) {
         throw fail('INVALID_RECORD', 'Faltan los metadatos de la bóveda.');
       }
       const raw = random(crypto, 32);
@@ -259,16 +280,16 @@ export async function createSecureVault(options = {}) {
     const ticket = epoch;
     await coordinate(async () => {
       const current = await active(ticket);
-      const oldNames = await backend.keys(recordsFor(current));
+      const oldBase = recordsFor(current);
       const raw = random(crypto, 32);
-      const staged = [];
-      let committed = false, total = 0;
+      let stagedBase = null, committed = false, total = 0;
       try {
         const generation = url64(random(crypto, 16));
-        if ((await backend.keys(generationPrefix(generation))).length) throw fail('CONFLICT', 'Generación duplicada.');
+        if ((await backend.page(generationPrefix(generation), null, 1)).length) throw fail('CONFLICT', 'Generación duplicada.');
+        stagedBase = generationPrefix(generation);
         const { meta } = await wrap(raw, passphrase, generation);
         const next = await importSession(raw, meta);
-        for (const key of await listKeys(ticket)) {
+        for await (const key of listKeys(current, ticket)) {
           const entry = await readEntry(key, current, ticket);
           if (!entry.found) continue;
           const bytes = validValue({ value: entry.value, expiresAt: entry.expiresAt });
@@ -276,7 +297,6 @@ export async function createSecureVault(options = {}) {
             total += bytes.length;
             if (total > 64 * 1024 * 1024) throw fail('INVALID_VALUE', 'La rotación excede el límite de 64 MiB.');
             const put = await sealEntry(next, key, bytes, entry.expiresAt);
-            staged.push(put[0]);
             ensureEpoch(ticket);
             await backend.write([put], []);
           } finally { bytes.fill(0); }
@@ -287,11 +307,11 @@ export async function createSecureVault(options = {}) {
         if (epoch === ticket && session === current) { session = next; epoch++; }
         publish({ type: 'rotate', revision: meta.rev });
         // Cleanup is best effort after the manifest is committed.
-        try { await backend.write([], oldNames); } catch { /* Old ciphertext may remain. */ }
+        try { await deletePrefix(oldBase); } catch { /* Old ciphertext may remain. */ }
       } finally {
         raw.fill(0);
-        if (!committed && staged.length) {
-          try { await backend.write([], staged); } catch { /* Inactive generation may remain. */ }
+        if (!committed && stagedBase) {
+          try { await deletePrefix(stagedBase); } catch { /* Inactive generation may remain. */ }
         }
       }
     });
@@ -393,40 +413,43 @@ export async function createSecureVault(options = {}) {
         const current = await active(ticket);
         const puts = [], written = [];
         for (const item of entries) {
+          if (!overwrite && (await expiryOf(item.key, current, ticket)).found) continue;
           const put = await sealEntry(current, item.key, item.bytes, item.expiresAt);
-          if (!overwrite && await backend.read(put[0]) !== null) continue;
           puts.push(put);
           written.push(item.key);
         }
         await active(ticket);
-        await backend.write(puts, []);
+        let completed = 0;
+        try {
+          await backend.write(puts, [], () => { completed++; });
+        } catch (cause) {
+          // Web Storage can commit a prefix of the batch before a quota error.
+          for (const key of written.slice(0, completed)) publish({ type: 'set', key });
+          throw cause;
+        }
         ensureEpoch(ticket);
         for (const key of written) publish({ type: 'set', key });
         return written;
       });
     } finally { for (const item of entries) item.bytes.fill(0); }
   }
-  async function listKeys(ticket) {
-    const current = await active(ticket);
+  async function* listKeys(current, ticket) {
     const base = recordsFor(current);
-    const names = await backend.keys(base);
-    const keys = [];
-    for (const name of names) {
+    for await (const name of namesUnder(base)) {
+      ensureEpoch(ticket);
       if (current.generation) {
         const raw = await backend.read(name);
         if (raw === null) continue;
-        const header = await privateHeader(parse(raw), name.slice(base.length), current, ticket);
-        keys.push(header.key);
+        yield (await privateHeader(parse(raw), name.slice(base.length), current, ticket)).key;
       } else {
         let key;
         try { key = decodeURIComponent(name.slice(base.length)); }
         catch (cause) { throw fail('INVALID_RECORD', 'Nombre de registro inválido.', cause); }
         if (await nameFor(key, current) !== name) throw fail('INVALID_RECORD', 'Nombre de registro inválido.');
-        keys.push(key);
+        yield key;
       }
     }
     ensureEpoch(ticket);
-    return keys.sort();
   }
   function checkCheckpoint(value) {
     if (typeof value !== 'string' || !/^v1:[A-Za-z0-9_-]{43}$/.test(value)) {
@@ -438,11 +461,10 @@ export async function createSecureVault(options = {}) {
     ensureEpoch(ticket);
     const meta = await metadata();
     if (!meta || JSON.stringify(meta) !== current.metadata) throw fail('VAULT_STALE', 'La bóveda cambió.');
-    const names = (await backend.keys(recordsFor(current))).sort();
-    if (names.length > 10000) throw fail('INVALID_VALUE', 'Demasiados registros para verificar.');
     const hashes = [];
     let total = 0;
-    for (const name of names) {
+    for await (const name of namesUnder(recordsFor(current))) {
+      if (hashes.length >= 10000) throw fail('INVALID_VALUE', 'Demasiados registros para verificar.');
       const raw = await backend.read(name);
       ensureEpoch(ticket);
       if (raw === null) throw fail('CONFLICT', 'El conjunto cambió durante la verificación.');
@@ -468,7 +490,7 @@ export async function createSecureVault(options = {}) {
       const current = await active(ticket);
       const result = [];
       let total = 0;
-      for (const key of await listKeys(ticket)) {
+      for await (const key of listKeys(current, ticket)) {
         const entry = await readEntry(key, current, ticket);
         if (entry.found) {
           const item = [key, entry.value, entry.expiresAt];
@@ -731,10 +753,10 @@ export async function createSecureVault(options = {}) {
     },
     async keys() {
       const ticket = epoch, current = await active(ticket);
-      const keys = await listKeys(ticket), live = [];
-      for (const key of keys) if ((await expiryOf(key, current, ticket)).found) live.push(key);
+      const live = [];
+      for await (const key of listKeys(current, ticket)) if ((await expiryOf(key, current, ticket)).found) live.push(key);
       await active(ticket);
-      return live;
+      return live.sort();
     },
     async delete(key) {
       const ticket = epoch;
@@ -755,18 +777,18 @@ export async function createSecureVault(options = {}) {
       const ticket = epoch;
       await coordinate(async () => {
         const current = await active(ticket);
-        const names = await backend.keys(recordsFor(current));
         await active(ticket);
-        await backend.write([], names);
+        // Refresh subscribers even if a storage driver fails after a partial deletion.
+        try { await deletePrefix(recordsFor(current)); }
+        finally { publish({ type: 'clear' }); }
         ensureEpoch(ticket);
-        publish({ type: 'clear' });
       });
     },
     async pruneExpired() {
       const ticket = epoch;
       return coordinate(async () => {
         const current = await active(ticket), expired = [];
-        for (const key of await listKeys(ticket)) {
+        for await (const key of listKeys(current, ticket)) {
           const entry = await expiryOf(key, current, ticket);
           if (!entry.found && entry.expiresAt !== null) expired.push(key);
         }

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { SecuredStorage } from 'secured-storage/legacy';
-import { createSecureVault } from 'secured-storage/vault';
+import { createSecureVault } from '../vault.js';
 import { legacyFixture } from './fixtures/legacy.js';
 
 test('copia datos del formato heredado sin borrar ni sobrescribir el origen', async () => {

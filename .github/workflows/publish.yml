@@ -25,16 +25,20 @@ jobs:
       - run: npm run build:legacy && git diff --exit-code -- src/legacy/crypto.bundle.js
       - run: npm run build:dist && git diff --exit-code -- dist && test -z "$(git status --porcelain -- dist)"
       - run: npm run check:size
+      - run: npm run check:readme
       - run: npm test
+      - run: npm run test:coverage
       - run: npm run test:types
       - run: npx playwright install --with-deps chromium firefox webkit
       - run: npm run test:browser
+      - run: npm run test:examples
       - name: Pack verified release
         run: |
           mkdir release
+          npm run sbom -- release/sbom.cdx.json
           npm pack --ignore-scripts --pack-destination release
           cd release
-          sha256sum *.tgz > SHA256SUMS
+          sha256sum *.tgz sbom.cdx.json > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: npm-release
@@ -61,7 +65,31 @@ jobs:
         working-directory: release
         run: |
           sha256sum -c SHA256SUMS
-          npm publish ./*.tgz --access public --ignore-scripts --provenance
+          set -- ./*.tgz
+          test "$#" -eq 1
+          test -f "$1"
+          tar -xOf "$1" package/package.json | node -e '
+            let data = ""; process.stdin.on("data", chunk => data += chunk);
+            process.stdin.on("end", () => {
+              const pkg = JSON.parse(data);
+              if (pkg.name !== "secured-storage" || "v" + pkg.version !== process.env.GITHUB_REF_NAME) process.exit(1);
+            });'
+          npm publish "$1" --access public --ignore-scripts --provenance
+      - name: Verify registry tarball integrity
+        working-directory: release
+        run: |
+          set -- ./*.tgz
+          test "$#" -eq 1
+          test -f "$1"
+          expected=$(node -e 'const fs = require("node:fs"), crypto = require("node:crypto"); console.log("sha512-" + crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("base64"))' "$1")
+          version="${GITHUB_REF_NAME#v}"
+          for attempt in $(seq 1 30); do
+            actual=$(npm view "secured-storage@$version" dist.integrity --prefer-online 2>/dev/null || true)
+            if test "$actual" = "$expected"; then exit 0; fi
+            sleep 10
+          done
+          echo 'Published tarball integrity could not be confirmed. Check the registry before retrying.' >&2
+          exit 1
       - name: Verify registry provenance
         run: |
           version="${GITHUB_REF_NAME#v}"

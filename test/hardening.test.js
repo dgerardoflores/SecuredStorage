@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
-import { createSecureVault } from 'secured-storage/vault';
+import { createSecureVault } from '../vault.js';
 import { b64, random, derive, seal, importDataKey, utf8, unseal } from '../src/vault/crypto.js';
 
 function memory() {

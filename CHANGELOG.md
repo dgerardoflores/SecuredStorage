@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.2.1
+
+- Corrige la enumeración y limpieza de bóvedas grandes, las notificaciones de lotes parciales y la importación de registros expirados.
+- Amplía las pruebas de concurrencia, cuotas, escala y versiones mínimas de frameworks.
+- Añade inventario CycloneDX y comprobación de integridad del paquete publicado.
+- Simplifica el README y añade ejemplos ejecutables y verificación automática de tamaños.
+
 ## 2.2.0
 
 - Añade actualizaciones atómicas y paginación de registros a la bóveda.

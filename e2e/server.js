@@ -1,7 +1,7 @@
 import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
-import { resolve } from 'node:path';
+import { dirname, resolve } from 'node:path';
 import { build } from 'esbuild';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -17,7 +17,21 @@ createServer(async (request, response) => {
       const result = await build({
         entryPoints: [resolve(root, 'e2e/framework-fixture.js')], bundle: true,
         platform: 'browser', format: 'esm', write: false,
-        define: { 'process.env.NODE_ENV': '"production"' }
+        define: { 'process.env.NODE_ENV': '"production"' },
+        ...(process.env.FRAMEWORK_FIXTURE_ROOT ? {
+          plugins: [{
+            name: 'framework-fixture-root',
+            setup(build) {
+              build.onResolve({ filter: /^(react|react-dom|vue|@angular\/core|rxjs)(\/.*)?$/ }, args => {
+                if (args.pluginData?.fixtureResolved) return;
+                return build.resolve(args.path, {
+                  resolveDir: dirname(process.env.FRAMEWORK_FIXTURE_ROOT),
+                  kind: args.kind, pluginData: { fixtureResolved: true }
+                });
+              });
+            }
+          }]
+        } : {})
       });
       response.writeHead(200, { 'content-type': 'text/javascript' });
       response.end(result.outputFiles[0].contents);

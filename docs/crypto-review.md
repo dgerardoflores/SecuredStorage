@@ -32,3 +32,5 @@ Solicitar revisión independiente del protocolo, gestión de claves, concurrenci
 - [MDN Storage API](https://developer.mozilla.org/en-US/docs/Web/API/Storage_API)
 
 Esta revisión se refiere al diseño local. Consulta [Seguridad v4](./vault-security.md) para el procedimiento de actualización y las limitaciones del checkpoint.
+
+Consulta [la revisión de seguridad y publicación](./security-release-checklist.md) para los límites de uso, controles de release y alcance de auditoría.

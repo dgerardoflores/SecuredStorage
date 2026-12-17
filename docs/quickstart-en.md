@@ -66,3 +66,5 @@ See [framework integration](./frameworks.md) for component examples and cleanup.
 ## Security limits
 
 Do not hardcode passphrases or store them in web storage. An unlocked vault is accessible to malicious scripts running in the same origin. Local encryption cannot prevent deletion or rollback of stored data by itself. Read [vault security](./vault-security.md) and [SECURITY.md](../SECURITY.md) before storing sensitive data.
+
+For runnable JavaScript, React, Vue and Angular demos, clone the [repository](https://github.com/dgerardoflores/SecuredStorage), run `npm ci && npm run build && npm run examples`, and open the local address shown. See [recovery guidance](./resilience.md) for storage errors.

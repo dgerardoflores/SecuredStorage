@@ -65,3 +65,32 @@ await vault.dispose();
 El cliente toma posesión del worker. `lock()` es asíncrono y espera las operaciones anteriores. `terminate()` termina el worker inmediatamente y rechaza solicitudes pendientes. Una escritura ya confirmada permanece guardada. Este worker usa IndexedDB y requiere Web Crypto y Web Locks. La integración depende de que el empaquetador sirva el módulo del worker.
 
 El worker puede reducir trabajo en el hilo de la interfaz. Los mensajes copian datos y las contraseñas pasan por el canal del worker. No ofrece aislamiento frente a XSS del mismo origen. Mide con datos reales antes de adoptarlo.
+
+## Recuperación de errores
+
+| Código | Acción sugerida |
+| --- | --- |
+| `QUOTA_EXCEEDED` | Revisa el estado del lote. Ofrece exportar una copia y limpiar registros expirados. |
+| `VAULT_MISSING` | Bloquea la interfaz y ofrece restaurar una copia. Evita inicializar automáticamente. |
+| `VAULT_STALE` | Solicita desbloquear de nuevo después de un cambio de generación. |
+| `UNLOCK_FAILED` | Permite reintentar la contraseña. También puede indicar datos alterados. |
+| `LOCK_UNAVAILABLE` | Comprueba el contexto seguro y el soporte de Web Locks. |
+| `STORAGE_UNAVAILABLE` | Informa que el almacenamiento no está disponible y conserva cualquier copia externa. |
+| `CHECKPOINT_MISMATCH` | Detén las escrituras y reconcilia con el checkpoint externo confiable. |
+
+Un lote de Web Storage puede quedar parcialmente escrito. IndexedDB revierte la transacción del lote si falla. Este ejemplo devuelve el estado para que la aplicación decida cómo recuperarse
+
+~~~js
+async function saveBatch(vault, entries) {
+  try {
+    await vault.setMany(entries);
+    return { status: 'saved' };
+  } catch (error) {
+    if (error.code !== 'QUOTA_EXCEEDED') throw error;
+    const values = await vault.getMany(entries.map(([key]) => key));
+    return { status: 'review', values };
+  }
+}
+~~~
+
+Los valores recuperados pueden incluir datos anteriores. Compáralos con los esperados antes de reintentar. Si necesitas liberar espacio, ofrece primero una copia cifrada verificada fuera del origen. `pruneExpired()` elimina registros vencidos. Evita registrar contraseñas o valores sensibles.

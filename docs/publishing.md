@@ -19,3 +19,9 @@ La opción de publicación directa debe estar habilitada. La configuración se r
 ## Lanzamiento
 
 Actualiza la versión y el changelog, valida el commit en `main` y crea una etiqueta anotada `vX.Y.Z` que coincida con `package.json`. Al enviar la etiqueta se inicia el workflow. Comprueba la sección de procedencia en npm y el resultado del job. Consulta la [documentación de npm](https://docs.npmjs.com/trusted-publishers/).
+
+## Inventario y verificación
+
+El workflow incluye un SBOM CycloneDX del lockfile en el artefacto de Actions junto al tarball y sus sumas SHA-256. Incluye dependencias de desarrollo y opcionales. Puede generarse localmente con `npm run sbom`. Después de publicar se compara la integridad SHA-512 del tarball con npm.
+
+Consulta [la lista de seguridad y publicación](./security-release-checklist.md) para las protecciones de GitHub y el alcance de auditoría.

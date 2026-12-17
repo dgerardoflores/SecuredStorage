@@ -82,3 +82,22 @@ export class ThemeComponent {
 ~~~
 
 `injectVaultSignal` requiere un contexto de inyección y limpia la suscripción con su propietario. Fuera de ese contexto, usa `createVaultSignal(vault, key, destroyRef)` o llama a `dispose()` manualmente.
+
+## Ejemplos ejecutables
+
+En el [repositorio](https://github.com/dgerardoflores/SecuredStorage), ejecuta
+
+~~~sh
+npm ci
+npm run build
+npm run examples
+~~~
+
+Abre la dirección local indicada y elige JavaScript, React, Vue o Angular. Cada ejemplo usa una bóveda IndexedDB independiente. Crea una bóveda de prueba, cambia el tema y prueba bloquearla y desbloquearla. La contraseña permanece en memoria durante la operación. Los ejemplos guardan datos en el perfil local del navegador.
+
+Para verificar los cuatro ejemplos en Chromium
+
+~~~sh
+npx playwright install chromium
+npm run test:examples
+~~~

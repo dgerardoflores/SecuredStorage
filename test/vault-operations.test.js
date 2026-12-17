@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
-import { createSecureVault } from 'secured-storage/vault';
+import { createSecureVault } from '../vault.js';
 
 function fixture() {
   const data = new Map(), pending = new Map();

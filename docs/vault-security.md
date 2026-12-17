@@ -6,7 +6,7 @@ Las bóvedas nuevas usan v4. Los identificadores persistidos son HMAC de los nom
 
 La rotación crea una clave de datos nueva y recifra los registros vivos en otra generación. Después cambia el manifiesto activo y trata de eliminar la generación anterior. Una contraseña y envoltura antiguas no permiten descifrar los registros de la generación nueva. Las copias antiguas ya extraídas siguen siendo accesibles con sus credenciales.
 
-La rotación necesita Web Locks y espacio adicional. Tiene un límite de 64 MiB de valores y 10 000 claves. Si falla antes del cambio de manifiesto, la generación anterior sigue activa. Una interrupción puede dejar registros de preparación sin uso. La limpieza posterior al cambio es de mejor esfuerzo. Conserva una copia verificada antes de rotar.
+La rotación necesita Web Locks y espacio adicional. Tiene un límite de 64 MiB de valores serializados. Si falla antes del cambio de manifiesto, la generación anterior sigue activa. Una interrupción puede dejar registros de preparación sin uso. La limpieza posterior al cambio es de mejor esfuerzo. Conserva una copia verificada antes de rotar.
 
 Una bóveda v3 puede abrirse con esta versión. Para convertirla a v4, desbloquéala y llama a `rotatePassphrase(nuevaFrase)`. También puedes usar la misma frase si solo necesitas actualizar el formato. Los clientes antiguos no pueden abrir una bóveda v4. Coordina la actualización de todas las pestañas y aplicaciones.
 
