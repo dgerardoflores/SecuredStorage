@@ -4,6 +4,7 @@ import { webcrypto } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 import { createDomStorageAdapter } from '../dom-storage.js';
+import { createStorageraAdapter } from '../storagera.js';
 import { createSecureStorage } from '../modern.js';
 import { createSecureVault } from '../vault.js';
 
@@ -63,9 +64,17 @@ test('custom driver requires explicit storage', async () => {
   await assert.rejects(createSecureVault(options(undefined)), error => error.code === 'STORAGE_UNAVAILABLE');
 });
 
+test('Storagera and legacy adapter exports are compatible', () => {
+  const raw = memory();
+  for (const adapter of [createStorageraAdapter(raw), createDomStorageAdapter(raw)]) {
+    adapter.setItem('theme', 'dark');
+    assert.equal(adapter.getItem('theme'), 'dark');
+  }
+});
+
 async function checkDomStorage(createMemoryWebStorage, LegacyStorage) {
   for (const raw of [createMemoryWebStorage(), new LegacyStorage(null, { strict: true })]) {
-    const storage = createDomStorageAdapter(raw);
+    const storage = createStorageraAdapter(raw);
     const simple = await createSecureStorage({
       namespace: 'simple', passphrase: 'una frase de prueba larga',
       storage, crypto: webcrypto
@@ -84,14 +93,14 @@ async function checkDomStorage(createMemoryWebStorage, LegacyStorage) {
   }
 }
 
-test('interoperates with the published scoped DOM Storage package', async () => {
+test('interoperates with the published previous package', async () => {
   const { createMemoryWebStorage } = await import('@gerardofloresdev/dom-storage/web-storage');
   const { default: LegacyStorage } = await import('@gerardofloresdev/dom-storage');
   await checkDomStorage(createMemoryWebStorage, LegacyStorage);
 });
 
 // Optionally exercise an unpublished local checkout as well.
-test('interoperates with a local DOM Storage checkout', {
+test('interoperates with a local Storagera checkout', {
   skip: !process.env.DOM_STORAGE_PATH
 }, async () => {
   const root = resolve(process.env.DOM_STORAGE_PATH);

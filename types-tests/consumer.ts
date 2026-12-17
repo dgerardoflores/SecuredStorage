@@ -74,3 +74,8 @@ declare const domStorage: DomStorageLike;
 const domAdapter: StorageAdapter = createDomStorageAdapter(domStorage);
 void createSecureVault({ namespace: 'custom', driver: 'custom', storage: domAdapter });
 void createSecureStorage({ namespace: 'custom', passphrase: 'una frase de prueba larga', storage: domAdapter });
+
+import { createStorageraAdapter, type StorageraLike } from 'secured-storage/storagera';
+declare const storagera: StorageraLike;
+const storageraAdapter: StorageAdapter = createStorageraAdapter(storagera);
+void createSecureVault({ namespace: 'storagera', driver: 'custom', storage: storageraAdapter });
