@@ -13,42 +13,54 @@ jobs:
         node: [22, 24]
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.29.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: ${{ matrix.node }}
-      - run: npm ci --ignore-scripts
-      - run: npm run build:legacy && git diff --exit-code -- src/legacy/crypto.bundle.js
-      - run: npm run build:dist && git diff --exit-code -- dist && test -z "$(git status --porcelain -- dist)"
-      - run: npm run check:size
-      - run: npm run check:readme
-      - run: npm test
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run build:legacy && git diff --exit-code -- src/legacy/crypto.bundle.js
+      - run: pnpm run build:dist && git diff --exit-code -- dist && test -z "$(git status --porcelain -- dist)"
+      - run: pnpm run check:size
+      - run: pnpm run check:readme
+      - run: pnpm test
       - if: matrix.node == 24
-        run: npm run test:coverage
-      - run: npm run test:types
-      - run: npm pack --dry-run --ignore-scripts
+        run: pnpm run test:coverage
+      - run: pnpm run test:types
+      - run: pnpm pack --dry-run --ignore-scripts
   browsers:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.29.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
-      - run: npm ci --ignore-scripts
-      - run: npm run build:dist
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run test:browser
-      - run: npm run test:examples
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run build:dist
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm run test:browser
+      - run: pnpm run test:examples
   framework-minimum:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.29.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
-      - run: npm ci --ignore-scripts
-      - run: npm run build:dist
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run build:dist
       - name: Install minimum supported frameworks in isolation
-        run: npm install --prefix "$RUNNER_TEMP/framework-min" --no-save --ignore-scripts --no-audit --no-fund react@18.0.0 react-dom@18.0.0 vue@3.3.0 @angular/core@17.0.0 rxjs@7.8.2
-      - run: npx playwright install --with-deps chromium
+        run: |
+          mkdir -p "$RUNNER_TEMP/framework-min"
+          printf '{"private":true}\n' > "$RUNNER_TEMP/framework-min/package.json"
+          pnpm --dir "$RUNNER_TEMP/framework-min" add --ignore-scripts react@18.0.0 react-dom@18.0.0 vue@3.3.0 @angular/core@17.0.0 rxjs@7.8.2
+      - run: pnpm exec playwright install --with-deps chromium
       - name: Test minimum supported frameworks
-        run: FRAMEWORK_FIXTURE_ROOT="$RUNNER_TEMP/framework-min/node_modules" npm run test:browser -- e2e/frameworks.spec.js --project=chromium
+        run: FRAMEWORK_FIXTURE_ROOT="$RUNNER_TEMP/framework-min/node_modules" pnpm run test:browser e2e/frameworks.spec.js --project=chromium

@@ -4,11 +4,11 @@ This repository builds `secured-storage`, an encrypted browser storage library. 
 
 ## Development
 
-- Install with `npm ci --ignore-scripts`.
+- Install with `pnpm install --frozen-lockfile --ignore-scripts`.
 - Edit source in `src/` and the entry files such as `vue.js`, `react.js` and `angular.js`.
-- Run `npm run build` after source changes and include updated generated files.
-- Run `npm test`, `npm run test:types` and `npm run check:size`.
-- Browser tests use `npx playwright install chromium firefox webkit` followed by `npm run test:browser`.
+- Run `pnpm run build` after source changes and include updated generated files.
+- Run `pnpm test`, `pnpm run test:types` and `pnpm run check:size`.
+- Browser tests use `pnpm exec playwright install chromium firefox webkit` followed by `pnpm run test:browser`.
 
 ## Security and compatibility
 

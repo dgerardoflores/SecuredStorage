@@ -13,6 +13,9 @@ jobs:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
           fetch-depth: 0
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.29.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
@@ -21,22 +24,22 @@ jobs:
         run: |
           test "$GITHUB_REF_NAME" = "v$(node -p "require('./package.json').version")"
           git merge-base --is-ancestor HEAD origin/main
-      - run: npm ci --ignore-scripts
-      - run: npm run build:legacy && git diff --exit-code -- src/legacy/crypto.bundle.js
-      - run: npm run build:dist && git diff --exit-code -- dist && test -z "$(git status --porcelain -- dist)"
-      - run: npm run check:size
-      - run: npm run check:readme
-      - run: npm test
-      - run: npm run test:coverage
-      - run: npm run test:types
-      - run: npx playwright install --with-deps chromium firefox webkit
-      - run: npm run test:browser
-      - run: npm run test:examples
+      - run: pnpm install --frozen-lockfile --ignore-scripts
+      - run: pnpm run build:legacy && git diff --exit-code -- src/legacy/crypto.bundle.js
+      - run: pnpm run build:dist && git diff --exit-code -- dist && test -z "$(git status --porcelain -- dist)"
+      - run: pnpm run check:size
+      - run: pnpm run check:readme
+      - run: pnpm test
+      - run: pnpm run test:coverage
+      - run: pnpm run test:types
+      - run: pnpm exec playwright install --with-deps chromium firefox webkit
+      - run: pnpm run test:browser
+      - run: pnpm run test:examples
       - name: Pack verified release
         run: |
           mkdir release
-          npm run sbom -- release/sbom.cdx.json
-          npm pack --ignore-scripts --pack-destination release
+          pnpm run sbom release/sbom.cdx.json
+          pnpm pack --ignore-scripts --pack-destination release
           cd release
           sha256sum *.tgz sbom.cdx.json > SHA256SUMS
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
@@ -52,6 +55,9 @@ jobs:
       contents: read
       id-token: write
     steps:
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+        with:
+          version: 12.29.0
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
           node-version: 24
@@ -74,7 +80,7 @@ jobs:
               const pkg = JSON.parse(data);
               if (pkg.name !== "secured-storage" || "v" + pkg.version !== process.env.GITHUB_REF_NAME) process.exit(1);
             });'
-          npm publish "$1" --access public --ignore-scripts --provenance
+          pnpm publish "$1" --access public --ignore-scripts --provenance --no-git-checks
       - name: Verify registry tarball integrity
         working-directory: release
         run: |
@@ -84,7 +90,7 @@ jobs:
           expected=$(node -e 'const fs = require("node:fs"), crypto = require("node:crypto"); console.log("sha512-" + crypto.createHash("sha512").update(fs.readFileSync(process.argv[1])).digest("base64"))' "$1")
           version="${GITHUB_REF_NAME#v}"
           for attempt in $(seq 1 30); do
-            actual=$(npm view "secured-storage@$version" dist.integrity --prefer-online 2>/dev/null || true)
+            actual=$(pnpm view "secured-storage@$version" dist.integrity 2>/dev/null || true)
             if test "$actual" = "$expected"; then exit 0; fi
             sleep 10
           done
@@ -94,7 +100,7 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           for attempt in $(seq 1 30); do
-            if npm view "secured-storage@$version" dist.attestations --json --prefer-online 2>/dev/null | node -e '
+            if pnpm view "secured-storage@$version" dist.attestations --json 2>/dev/null | node -e '
               let data = ""; process.stdin.on("data", chunk => data += chunk);
               process.stdin.on("end", () => {
                 try { if (JSON.parse(data)?.provenance?.predicateType) process.exit(0); } catch {}
@@ -111,5 +117,6 @@ jobs:
         run: |
           version="${GITHUB_REF_NAME#v}"
           mkdir -p "$RUNNER_TEMP/provenance-check"
-          npm install --prefix "$RUNNER_TEMP/provenance-check" --ignore-scripts --no-audit --no-fund "secured-storage@$version"
-          npm audit signatures --prefix "$RUNNER_TEMP/provenance-check"
+          printf '{"private":true}\n' > "$RUNNER_TEMP/provenance-check/package.json"
+          pnpm --dir "$RUNNER_TEMP/provenance-check" add --ignore-scripts "secured-storage@$version"
+          pnpm --dir "$RUNNER_TEMP/provenance-check" audit signatures

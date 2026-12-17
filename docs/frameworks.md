@@ -88,9 +88,9 @@ export class ThemeComponent {
 En el [repositorio](https://github.com/dgerardoflores/SecuredStorage), ejecuta
 
 ~~~sh
-npm ci
-npm run build
-npm run examples
+pnpm install --frozen-lockfile
+pnpm run build
+pnpm run examples
 ~~~
 
 Abre la dirección local indicada y elige JavaScript, React, Vue o Angular. Cada ejemplo usa una bóveda IndexedDB independiente. Crea una bóveda de prueba, cambia el tema y prueba bloquearla y desbloquearla. La contraseña permanece en memoria durante la operación. Los ejemplos guardan datos en el perfil local del navegador.
@@ -98,6 +98,6 @@ Abre la dirección local indicada y elige JavaScript, React, Vue o Angular. Cada
 Para verificar los cuatro ejemplos en Chromium
 
 ~~~sh
-npx playwright install chromium
-npm run test:examples
+pnpm exec playwright install chromium
+pnpm run test:examples
 ~~~

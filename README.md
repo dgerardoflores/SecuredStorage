@@ -1,64 +1,49 @@
 # secured-storage
 
-[English](#english) · [Español](#español)
+Encrypted browser storage and vaults using Web Crypto.
 
-## English
+Almacenamiento y bóvedas cifradas para el navegador con Web Crypto.
 
-Encrypted browser storage with Web Crypto, TypeScript types and optional React, Vue and Angular adapters.
+[npm](https://www.npmjs.com/package/secured-storage) · [GitHub](https://github.com/dgerardoflores/SecuredStorage)
+
+## Install / Instalación
 
 ```sh
-npm install secured-storage
+pnpm add secured-storage
 ```
+
+## Quick start / Inicio rápido
+
+For a new vault / Para una bóveda nueva
 
 ```js
 import { createSecureVault } from 'secured-storage/vault';
 
-const vault = await createSecureVault({ namespace: 'my-app', driver: 'indexedDB' });
-// Use initialize(passphrase) only for a new vault.
-// For an existing vault, use unlock(passphrase).
-// Supply passphrase from the user for this new vault.
-await vault.initialize(passphrase);
-await vault.set('theme', 'dark');
-const theme = await vault.get('theme');
-vault.lock();
-vault.dispose();
+async function initializeNewVault(passphrase) {
+  const vault = await createSecureVault({ namespace: 'my-app', driver: 'indexedDB' });
+  try {
+    await vault.initialize(passphrase);
+    await vault.set('theme', 'dark');
+    return await vault.get('theme');
+  } finally { vault.dispose(); }
+}
 ```
 
-Use a passphrase supplied by the user. Web Crypto requires HTTPS or localhost. Web Locks are required by default.
+For an existing vault use `unlock`. / Para una bóveda existente usa `unlock`.
 
-[Quickstart](./docs/quickstart-en.md) · [Frameworks](./docs/frameworks.md) · [Vault API](./docs/vault.md) · [Recovery](./docs/resilience.md)
+## Features / Funciones
 
-### Use with Storagera
+- IndexedDB, localStorage and sessionStorage drivers. / Controladores para IndexedDB, localStorage y sessionStorage.
+- Key rotation, TTL and batch operations. / Rotación de claves, TTL y operaciones por lotes.
+- Optional React, Vue, Angular and Storagera adapters. / Adaptadores opcionales para React, Vue, Angular y Storagera.
 
-```js
-import { createMemoryWebStorage } from '@gerardofloresdev/storagera/web-storage';
-import { createStorageraAdapter } from 'secured-storage/storagera';
-import { createSecureVault } from 'secured-storage/vault';
+## Notes / Notas
 
-// Isolated in-memory example. Reuse the same adapter for the same storage.
-const storage = createStorageraAdapter(createMemoryWebStorage());
-const vault = await createSecureVault({
-  namespace: 'tests', driver: 'custom', storage, requireWebLocks: false
-});
-await vault.initialize(passphrase);
-await vault.set('theme', 'dark');
-vault.dispose();
-```
+Use a user-provided passphrase. Web Crypto requires a secure context; Web Locks are required by default. An unlocked vault is accessible to same-origin scripts. / Usa una contraseña del usuario. Web Crypto requiere un contexto seguro y Web Locks está habilitado por defecto. Los scripts del mismo origen pueden acceder a una bóveda desbloqueada.
 
-Install [Storagera](https://www.npmjs.com/package/@gerardofloresdev/storagera) alongside secured-storage to run this example. The adapter also accepts synchronous Web Storage-compatible instances, including the legacy `Storagera` constructor with `strict: true`. It does not add durability or cross-tab synchronization. Custom vault notifications are limited to instances sharing the same adapter in one module context. For persistent browser storage use the built-in `localStorage`, `sessionStorage` or `indexedDB` drivers. Web Locks are required by default.
+## Documentation / Documentación
 
-## Español
-
-Almacenamiento cifrado para navegadores con Web Crypto, tipos TypeScript y adaptadores opcionales para React, Vue y Angular.
-
-Instala con `npm install secured-storage`. El ejemplo anterior usa `initialize` para una bóveda nueva. Para una existente, usa `unlock` con la contraseña del usuario.
-
-[Integración](./docs/frameworks.md) · [API de bóveda](./docs/vault.md) · [Recuperación](./docs/resilience.md)
-
-### Integración con Storagera
-
-Instala [Storagera](https://www.npmjs.com/package/@gerardofloresdev/storagera) y usa `secured-storage/storagera` para adaptar una instancia síncrona. El ejemplo en inglés muestra una prueba en memoria. Para persistencia en navegador, usa los controladores nativos. El adaptador no garantiza sincronización entre pestañas.
-
+[Quickstart](docs/quickstart-en.md) · [Vault API](docs/vault.md) · [Frameworks](docs/frameworks.md) · [Storagera](docs/storagera.md) · [Security](docs/vault-security.md) · [Recovery](docs/resilience.md)
 
 ## Bundle size / Tamaño
 
@@ -69,12 +54,16 @@ Instala [Storagera](https://www.npmjs.com/package/@gerardofloresdev/storagera) y
 | `secured-storage/vault` | 8.7 KB | 7.9 KB |
 <!-- bundle-size:end -->
 
-Standalone minified bundles, decimal KB, excluding frameworks. / Bundles minificados independientes, en KB decimales, sin frameworks.
+Standalone minified bundles, excluding frameworks. / Bundles minificados independientes, sin frameworks.
 
-## Security / Seguridad
+## Development / Desarrollo
 
-An unlocked vault is accessible to scripts running in the same origin. Local encryption cannot prevent deletion or rollback by itself.
+```sh
+pnpm install --frozen-lockfile
+pnpm test
+pnpm run test:types
+```
 
-Una bóveda desbloqueada es accesible a scripts del mismo origen. El cifrado local por sí solo no evita el borrado ni los retrocesos.
+## License / Licencia
 
-[Security guide](./docs/vault-security.md) · [SECURITY.md](./SECURITY.md) · [Changelog](./CHANGELOG.md) · [License](./LICENSE)
+ISC. See [LICENSE](LICENSE).

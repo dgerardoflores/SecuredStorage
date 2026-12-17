@@ -16,5 +16,5 @@ const pattern = /<!-- bundle-size:start -->[\s\S]*?<!-- bundle-size:end -->/;
 if (!pattern.test(original)) throw new Error('No se encontró la tabla de tamaños.');
 const updated = original.replace(pattern, block);
 if (process.argv.includes('--check')) {
-  if (updated !== original) { console.error('Ejecuta npm run size:readme.'); process.exitCode = 1; }
+  if (updated !== original) { console.error('Ejecuta pnpm run size:readme.'); process.exitCode = 1; }
 } else if (updated !== original) await writeFile(readme, updated);

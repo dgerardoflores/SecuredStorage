@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.2
+
+- Unifica el README bilingüe y usa pnpm en los flujos de desarrollo y publicación.
+
 ## 2.2.1
 
 - Corrige la enumeración y limpieza de bóvedas grandes, las notificaciones de lotes parciales y la importación de registros expirados.

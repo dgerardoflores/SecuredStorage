@@ -139,6 +139,6 @@ En Vue se limpia al destruir el scope. Fuera de un scope, llama a `dispose()`. E
 
 ## Playground local
 
-Desde el repositorio, ejecuta `npm ci`, `npm run build` y `npm run playground`. Abre la dirección local indicada. Usa datos ficticios. La demostración guarda datos en IndexedDB del navegador.
+Desde el repositorio, ejecuta `pnpm install --frozen-lockfile`, `pnpm run build` y `pnpm run playground`. Abre la dirección local indicada. Usa datos ficticios. La demostración guarda datos en IndexedDB del navegador.
 
 Consulta [Almacenamiento y recuperación](./resilience.md) para cuotas, migración entre controladores y workers.

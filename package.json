@@ -1,6 +1,6 @@
 {
   "name": "secured-storage",
-  "version": "2.2.1",
+  "version": "2.2.2",
   "description": "Encrypted browser storage and vault using Web Crypto, AES-GCM, localStorage, sessionStorage and IndexedDB. React, Vue and Angular adapters with TypeScript types.",
   "main": "./dist/index.js",
   "type": "module",
@@ -8,11 +8,11 @@
     "test": "node --test test/*.test.js",
     "test:types": "tsc -p tsconfig.types.json && tsc -p tsconfig.types.json --module ESNext --moduleResolution Bundler",
     "test:browser": "playwright test",
-    "check": "npm test && npm run test:types && npm run check:size && npm pack --dry-run --ignore-scripts",
+    "check": "pnpm test && pnpm run test:types && pnpm run check:size && pnpm pack --dry-run --ignore-scripts",
     "benchmark": "node scripts/benchmark.js",
     "build:legacy": "node scripts/build-legacy.js",
     "build:dist": "node scripts/build-dist.js",
-    "build": "npm run build:legacy && npm run build:dist",
+    "build": "pnpm run build:legacy && pnpm run build:dist",
     "size": "node scripts/size.js",
     "check:size": "node scripts/size.js --check",
     "playground": "node scripts/playground.js",
@@ -112,7 +112,6 @@
       "types": "./storagera.d.ts",
       "import": "./dist/storagera.js",
       "default": "./dist/storagera.js"
-
     }
   },
   "sideEffects": false,
@@ -145,7 +144,8 @@
     "docs/quickstart-en.md",
     "docs/publishing.md",
     "docs/security-release-checklist.md",
-    "storagera.d.ts"
+    "storagera.d.ts",
+    "docs/storagera.md"
   ],
   "devDependencies": {
     "@angular/core": "^20.3.36",
@@ -175,5 +175,6 @@
     "vue": {
       "optional": true
     }
-  }
+  },
+  "packageManager": "pnpm@12.29.0"
 }
