@@ -93,9 +93,9 @@ async function checkDomStorage(createMemoryWebStorage, LegacyStorage) {
   }
 }
 
-test('interoperates with the published previous package', async () => {
-  const { createMemoryWebStorage } = await import('@gerardofloresdev/dom-storage/web-storage');
-  const { default: LegacyStorage } = await import('@gerardofloresdev/dom-storage');
+test('interoperates with the published Storagera package', async () => {
+  const { createMemoryWebStorage } = await import('@gerardofloresdev/storagera/web-storage');
+  const { default: LegacyStorage } = await import('@gerardofloresdev/storagera');
   await checkDomStorage(createMemoryWebStorage, LegacyStorage);
 });
 

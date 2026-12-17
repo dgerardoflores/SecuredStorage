@@ -154,7 +154,7 @@
   ],
   "devDependencies": {
     "@angular/core": "^20.3.36",
-    "@gerardofloresdev/dom-storage": "2.1.0",
+    "@gerardofloresdev/storagera": "3.0.0",
     "@noble/ciphers": "^2.5.0",
     "@playwright/test": "^1.66.0",
     "blueimp-md5": "^2.19.0",
