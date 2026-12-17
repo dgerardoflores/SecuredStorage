@@ -66,13 +66,14 @@ test('custom driver requires explicit storage', async () => {
 
 test('Storagera and legacy adapter exports are compatible', () => {
   const raw = memory();
+  assert.equal(createStorageraAdapter, createDomStorageAdapter);
   for (const adapter of [createStorageraAdapter(raw), createDomStorageAdapter(raw)]) {
     adapter.setItem('theme', 'dark');
     assert.equal(adapter.getItem('theme'), 'dark');
   }
 });
 
-async function checkDomStorage(createMemoryWebStorage, LegacyStorage) {
+async function checkStoragera(createMemoryWebStorage, LegacyStorage) {
   for (const raw of [createMemoryWebStorage(), new LegacyStorage(null, { strict: true })]) {
     const storage = createStorageraAdapter(raw);
     const simple = await createSecureStorage({
@@ -96,7 +97,7 @@ async function checkDomStorage(createMemoryWebStorage, LegacyStorage) {
 test('interoperates with the published Storagera package', async () => {
   const { createMemoryWebStorage } = await import('@gerardofloresdev/storagera/web-storage');
   const { default: LegacyStorage } = await import('@gerardofloresdev/storagera');
-  await checkDomStorage(createMemoryWebStorage, LegacyStorage);
+  await checkStoragera(createMemoryWebStorage, LegacyStorage);
 });
 
 // Optionally exercise an unpublished local checkout as well.
@@ -107,5 +108,5 @@ test('interoperates with a local Storagera checkout', {
   const load = path => import(pathToFileURL(resolve(root, path)).href);
   const { createMemoryWebStorage } = await load('web-storage.mjs');
   const { default: LegacyStorage } = await load('lib/index.js');
-  await checkDomStorage(createMemoryWebStorage, LegacyStorage);
+  await checkStoragera(createMemoryWebStorage, LegacyStorage);
 });

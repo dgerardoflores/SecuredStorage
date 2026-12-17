@@ -1,1 +1,1 @@
-export { createDomStorageAdapter as createStorageraAdapter } from './src/core/dom-storage-adapter.js';
+export { createStorageraAdapter } from './src/core/storagera-adapter.js';
