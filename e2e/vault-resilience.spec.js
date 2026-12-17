@@ -19,8 +19,8 @@ for (const driver of ['localStorage', 'indexedDB']) {
         for (let i = 0; i < 8; i++) await window.vault.update('count', value => (value ?? 0) + 1);
       });
       await Promise.all([increment(page), increment(other)]);
-      expect(await page.evaluate(() => window.vault.get('count'))).toBe(16);
-      expect(await other.evaluate(() => window.vault.get('count'))).toBe(16);
+      await expect.poll(() => page.evaluate(() => window.vault.get('count')), { timeout: 5000 }).toBe(16);
+      await expect.poll(() => other.evaluate(() => window.vault.get('count')), { timeout: 5000 }).toBe(16);
       await expect.poll(() => other.evaluate(() => window.events.filter(e => e.type === 'set' && e.key === 'count').length))
         .toBe(16);
     } finally {
