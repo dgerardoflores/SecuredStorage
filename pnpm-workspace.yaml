@@ -1,2 +1,6 @@
 allowBuilds:
   esbuild: true
+
+# The integration tests pin this verified Storagera release.
+minimumReleaseAgeExclude:
+  - '@gerardofloresdev/storagera@3.0.0'

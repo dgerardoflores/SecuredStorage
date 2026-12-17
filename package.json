@@ -1,6 +1,6 @@
 {
   "name": "secured-storage",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "description": "Encrypted browser storage and vault using Web Crypto, AES-GCM, localStorage, sessionStorage and IndexedDB. React, Vue and Angular adapters with TypeScript types.",
   "main": "./dist/index.js",
   "type": "module",

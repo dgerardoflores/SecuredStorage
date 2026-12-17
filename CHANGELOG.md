@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.3
+
+- Permite instalar la versión fijada de Storagera para las pruebas de integración con la política de antigüedad de pnpm.
+
 ## 2.2.2
 
 - Unifica el README bilingüe y usa pnpm en los flujos de desarrollo y publicación.
