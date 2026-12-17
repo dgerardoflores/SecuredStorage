@@ -59,7 +59,6 @@ Instala con `npm install secured-storage`. El ejemplo anterior usa `initialize` 
 
 Instala [Storagera](https://www.npmjs.com/package/@gerardofloresdev/storagera) y usa `secured-storage/storagera` para adaptar una instancia síncrona. El ejemplo en inglés muestra una prueba en memoria. Para persistencia en navegador, usa los controladores nativos. El adaptador no garantiza sincronización entre pestañas.
 
-The former `secured-storage/dom-storage` entry remains available for existing imports. New projects should use `secured-storage/storagera`. / La entrada anterior sigue disponible para imports existentes. En proyectos nuevos, usa `secured-storage/storagera`.
 
 ## Bundle size / Tamaño
 

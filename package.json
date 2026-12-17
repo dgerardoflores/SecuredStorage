@@ -112,11 +112,7 @@
       "types": "./storagera.d.ts",
       "import": "./dist/storagera.js",
       "default": "./dist/storagera.js"
-    },
-    "./dom-storage": {
-      "types": "./dom-storage.d.ts",
-      "import": "./dist/dom-storage.js",
-      "default": "./dist/dom-storage.js"
+
     }
   },
   "sideEffects": false,
@@ -149,7 +145,6 @@
     "docs/quickstart-en.md",
     "docs/publishing.md",
     "docs/security-release-checklist.md",
-    "dom-storage.d.ts",
     "storagera.d.ts"
   ],
   "devDependencies": {

@@ -7,7 +7,7 @@ export const rootEntry = "export { createSecureStorage, SecureStorageError } fro
 export function buildBundles(write) {
   return build({
     entryPoints: {
-      modern: 'modern.js', legacy: 'legacy.js', vault: 'vault.js', 'dom-storage': 'dom-storage.js', storagera: 'storagera.js',
+      modern: 'modern.js', legacy: 'legacy.js', vault: 'vault.js', storagera: 'storagera.js',
       react: 'react.js', vue: 'vue.js', angular: 'angular.js', observe: 'src/vault/observe.js',
       diagnostics: 'diagnostics.js', worker: 'worker.js', 'vault-worker': 'vault-worker.js'
     },

@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { webcrypto } from 'node:crypto';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
-import { createDomStorageAdapter } from '../dom-storage.js';
 import { createStorageraAdapter } from '../storagera.js';
 import { createSecureStorage } from '../modern.js';
 import { createSecureVault } from '../vault.js';
@@ -25,7 +24,7 @@ const options = storage => ({
 
 test('adapter normalizes legacy keys and rejects non-string data', () => {
   const raw = memory();
-  const adapter = createDomStorageAdapter(raw);
+  const adapter = createStorageraAdapter(raw);
   assert.equal(adapter.key(0), null);
   adapter.setItem('a', 'ciphertext');
   assert.equal(raw.getItem('a'), 'ciphertext');
@@ -33,15 +32,15 @@ test('adapter normalizes legacy keys and rejects non-string data', () => {
   raw.setItem('bad', 42);
   assert.throws(() => adapter.getItem('bad'), TypeError);
   assert.throws(() => adapter.setItem('a', {}), TypeError);
-  assert.throws(() => createDomStorageAdapter({}), TypeError);
+  assert.throws(() => createStorageraAdapter({}), TypeError);
   raw.setItem = async () => {};
   assert.throws(() => adapter.setItem('a', 'ciphertext'), TypeError);
   adapter.removeItem('a');
 });
 
 test('custom vaults notify only listeners using the same adapter', async () => {
-  const storage = createDomStorageAdapter(memory());
-  const otherStorage = createDomStorageAdapter(memory());
+  const storage = createStorageraAdapter(memory());
+  const otherStorage = createStorageraAdapter(memory());
   const first = await createSecureVault(options(storage));
   const same = await createSecureVault(options(storage));
   const other = await createSecureVault(options(otherStorage));
@@ -64,13 +63,11 @@ test('custom driver requires explicit storage', async () => {
   await assert.rejects(createSecureVault(options(undefined)), error => error.code === 'STORAGE_UNAVAILABLE');
 });
 
-test('Storagera and legacy adapter exports are compatible', () => {
+test('Storagera adapter preserves storage values', () => {
   const raw = memory();
-  assert.equal(createStorageraAdapter, createDomStorageAdapter);
-  for (const adapter of [createStorageraAdapter(raw), createDomStorageAdapter(raw)]) {
-    adapter.setItem('theme', 'dark');
-    assert.equal(adapter.getItem('theme'), 'dark');
-  }
+  const adapter = createStorageraAdapter(raw);
+  adapter.setItem('theme', 'dark');
+  assert.equal(adapter.getItem('theme'), 'dark');
 });
 
 async function checkStoragera(createMemoryWebStorage, LegacyStorage) {
@@ -102,9 +99,9 @@ test('interoperates with the published Storagera package', async () => {
 
 // Optionally exercise an unpublished local checkout as well.
 test('interoperates with a local Storagera checkout', {
-  skip: !process.env.DOM_STORAGE_PATH
+  skip: !process.env.STORAGERA_PATH
 }, async () => {
-  const root = resolve(process.env.DOM_STORAGE_PATH);
+  const root = resolve(process.env.STORAGERA_PATH);
   const load = path => import(pathToFileURL(resolve(root, path)).href);
   const { createMemoryWebStorage } = await load('web-storage.mjs');
   const { default: LegacyStorage } = await load('lib/index.js');
