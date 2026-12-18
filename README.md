@@ -1,18 +1,18 @@
-# secured-storage
+# Secured Storage
 
 Encrypted browser storage and vaults using Web Crypto.
 
 Almacenamiento y bóvedas cifradas para el navegador con Web Crypto.
 
-[npm](https://www.npmjs.com/package/secured-storage) · [GitHub](https://github.com/dgerardoflores/SecuredStorage)
+[npm](https://www.npmjs.com/package/secured-storage) · [GitHub](https://github.com/dgerardoflores/secured-storage)
 
-## Install / Instalación
+## Installation / Instalación
 
 ```sh
 pnpm add secured-storage
 ```
 
-## Quick start / Inicio rápido
+## Quick Start / Inicio rápido
 
 For a new vault / Para una bóveda nueva
 
